@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Embaralhador e cronômetro</title>
-<meta name="claude:search" content="Embaralhador, cronômetro, resolvedor e manuais de cubo mágico. Gera embaralhamentos para 2x2 a 7x7, Pyraminx, Skewb, Megaminx, Square-1 e Clock, com cronômetro, médias e sessões. Na aba Resolver você lê as cores do seu 3x3 ou 2x2 pela câmera (ou pinta à mão, também no Pyraminx) e vê a solução passo a passo num modelo 3D (método iniciante ou a mais curta). Na aba Manuais: notação e método iniciante de cada quebra-cabeça e o CFOP completo do 3x3 (F2L 41, OLL 57, PLL 21, OLL e PLL em 2 etapas, multislotting), com desenhos, busca e animação 3D de cada algoritmo.">
+<meta name="claude:search" content="Embaralhador, cronômetro, resolvedor e manuais de cubo mágico. Gera embaralhamentos para 2x2 a 7x7, Pyraminx, Skewb, Megaminx, Square-1 e Clock, com cronômetro, médias e sessões. Na aba Resolver você lê as cores do seu 3x3, 2x2 ou Pyraminx pela câmera (ou pinta à mão) e vê a solução passo a passo num modelo 3D (método iniciante ou a mais curta). Na aba Manuais: notação e método iniciante de cada quebra-cabeça e o CFOP completo do 3x3 (F2L 41, OLL 57, PLL 21, OLL e PLL em 2 etapas, multislotting), com desenhos, busca e animação 3D de cada algoritmo.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14161b">
 <meta name="mobile-web-app-capable" content="yes">
@@ -122,7 +122,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,#pad:focus-visible
 #camShot{flex:1;min-height:50px;font-size:16px}
 .camsz{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);margin-left:auto}
 .camfaces{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px}
-.camfaces .cf{text-align:center;font-size:11px;color:var(--muted)}.camfaces svg{width:100%;display:block;border-radius:6px;background:#0b0d11;padding:2px}
+.camfaces .cf{text-align:center;font-size:11px;color:var(--muted)}.camfaces svg{width:100%;max-height:68px;display:block;border-radius:6px;background:#0b0d11;padding:2px}
 .camfaces .cf.on span{color:var(--acc);font-weight:700}
 .small{font-size:12.5px}
 </style>
@@ -363,10 +363,10 @@ footer p{max-width:80ch;margin:0 0 10px}
 <p id="camTxt" class="camtxt"></p>
 <div class="camview"><video id="camVideo" playsinline muted autoplay></video><img id="camImg" alt="Foto da face" hidden><svg id="camGrid" aria-hidden="true"></svg></div>
 <div class="camctl"><button class="btn pri" id="camShot">Ler esta face</button><button class="btn sm" id="camBack">Voltar uma face</button></div>
-<div class="camctl"><button class="btn sm" id="camOpen">Câmera</button><button class="btn sm" id="camFlip">Trocar câmera</button><label class="btn sm" for="camFile">Usar foto</label><input type="file" accept="image/*" capture="environment" id="camFile" hidden><label class="camsz">Quadrado <input type="range" id="camSize" min="35" max="98" value="72"></label></div>
+<div class="camctl"><button class="btn sm" id="camOpen">Câmera</button><button class="btn sm" id="camFlip">Trocar câmera</button><label class="btn sm" for="camFile">Usar foto</label><input type="file" accept="image/*" capture="environment" id="camFile" hidden><label class="camsz">Tamanho <input type="range" id="camSize" min="35" max="98" value="72"></label></div>
 <p id="camMsg" class="muted" aria-live="polite"></p>
 <div id="camFaces" class="camfaces"></div>
-<p class="muted small">Dicas: luz clara e sem reflexo, face paralela à tela, o cubo ocupando o quadrado. Arraste o quadrado se precisar. Nada é gravado: a imagem só é lida aqui no aparelho.</p>
+<p class="muted small">Dicas: luz clara e sem reflexo, face paralela à tela, ocupando todo o guia. Arraste o guia ou mude o tamanho se precisar. Nada é gravado: a imagem só é lida aqui no aparelho.</p>
 </div></dialog>
 <dialog id="dlg3d" aria-labelledby="d3Title"><div class="hd"><h3 id="d3Title"></h3><button class="btn sm" id="d3Close">Fechar</button></div><div class="bd"><div class="view3d"><canvas id="d3Canvas" aria-label="Animação 3D do algoritmo"></canvas><span class="tip">Arraste para girar</span></div><p id="d3Alg"></p><div id="d3Ctl"></div></div></dialog>
 <footer class="band" id="rodape">
@@ -2432,7 +2432,53 @@ const CAMSCAN = (() => {
     const net = {}; idx.forEach(([f, k], i) => { (net[f] = net[f] || [])[k] = letters[asg[i]]; });
     return net;
   }
-  return { lab, dist, hungarian, classify, sampleFace, ORDER, buildNet, PROTO };
+
+  // ---------- Pyraminx ----------
+  // triângulo-guia dentro do quadrado (coordenadas 0..1): ponta de cima T, de baixo à esquerda A, de baixo à direita C
+  const TH = Math.sqrt(3) / 2, TY = (1 - TH) / 2;
+  const TRI = { T: [0.5, TY], A: [0, TY + TH], C: [1, TY + TH] };
+  const BP = (i, j, k) => [(i * TRI.T[0] + j * TRI.A[0] + k * TRI.C[0]) / 3, (i * TRI.T[1] + j * TRI.A[1] + k * TRI.C[1]) / 3];
+  // 9 triângulos: tipo e vértices (por nome T/A/C), polígono e centro
+  const PYRA_CELLS = (() => {
+    const out = [], cen = ps => [(ps[0][0] + ps[1][0] + ps[2][0]) / 3, (ps[0][1] + ps[1][1] + ps[2][1]) / 3];
+    for (let i = 0; i <= 2; i++) for (let j = 0; j <= 2 - i; j++) { const k = 2 - i - j; const poly = [BP(i + 1, j, k), BP(i, j + 1, k), BP(i, j, k + 1)];
+      const w = { T: i, A: j, C: k }; const twos = Object.keys(w).filter(x => w[x] === 2), ones = Object.keys(w).filter(x => w[x] === 1);
+      out.push(twos.length ? { type: 'tip', v: [twos[0]], poly, c: cen(poly) } : { type: 'edge', v: ones, poly, c: cen(poly) }); }
+    for (let i = 0; i <= 1; i++) for (let j = 0; j <= 1 - i; j++) { const k = 1 - i - j; const poly = [BP(i + 1, j + 1, k), BP(i + 1, j, k + 1), BP(i, j + 1, k + 1)];
+      const w = { T: i, A: j, C: k }; out.push({ type: 'ctr', v: [Object.keys(w).find(x => w[x] === 1)], poly, c: cen(poly) }); }
+    return out;
+  })();
+  // ordem: face (letra do vértice oposto) e o vértice que fica em cima, embaixo à esquerda e embaixo à direita
+  const ORDER_PYRA = [
+    { f: 'B', T: 'U', A: 'L', C: 'R', name: 'Frente', txt: 'Segure com a <b>ponta sem amarelo</b> (verde, vermelho e azul) <b>para cima</b> e a <b>ponta sem verde atrás</b>. Mostre a face da frente.' },
+    { f: 'L', T: 'U', A: 'R', C: 'B', name: 'Direita', txt: 'Gire o Pyraminx para a esquerda: a face da direita vem para a câmera. A ponta sem amarelo continua em cima.' },
+    { f: 'R', T: 'U', A: 'B', C: 'L', name: 'Esquerda', txt: 'Gire de novo para a esquerda: a próxima face vem para a câmera, ponta sem amarelo em cima.' },
+    { f: 'U', T: 'B', A: 'R', C: 'L', name: 'Base', txt: 'Mostre a <b>base</b> para a câmera com a <b>ponta sem verde</b> (azul, vermelho e amarelo) <b>para cima</b>.' },
+  ];
+  function samplePoints(src, box, pts, rad) {
+    const S = 240; work.width = S; work.height = S;
+    const ctx = work.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(src, box.x, box.y, box.s, box.s, 0, 0, S, S);
+    const img = ctx.getImageData(0, 0, S, S).data, r = Math.max(2, Math.round(rad * S));
+    return pts.map(([u, v]) => { const cx = Math.round(u * S), cy = Math.round(v * S), R = [], G = [], B = [];
+      for (let y = cy - r; y <= cy + r; y += 1) for (let x = cx - r; x <= cx + r; x += 1) { if (x < 0 || y < 0 || x >= S || y >= S) continue; const k = (y * S + x) * 4; R.push(img[k]); G.push(img[k + 1]); B.push(img[k + 2]); }
+      const med = a => { a.sort((p, q) => p - q); return a[a.length >> 1]; }; return [med(R), med(G), med(B)]; });
+  }
+  const samplePyra = (src, box) => samplePoints(src, box, PYRA_CELLS.map(c => c.c), 0.035);
+  // monta o estado (formato PYRA) a partir das 4 faces lidas
+  function buildPyra(raw, ST) { // raw: {B:[9 rgb], L:[...], R:[...], U:[...]}
+    const letters = ['B', 'R', 'L', 'U'], protoKey = { B: 'F', R: 'R', L: 'B', U: 'D' }; // verde, vermelho, azul, amarelo
+    const samples = [], where = [];
+    for (const o of ORDER_PYRA) raw[o.f].forEach((rgb, n) => {
+      const cell = PYRA_CELLS[n], names = cell.v.map(x => o[x]);
+      const idx = ST.findIndex(s => s.face === o.f && s.type === cell.type && (cell.type !== 'edge' ? s.a === names[0] : (s.a === names[0] && s.b === names[1]) || (s.a === names[1] && s.b === names[0])));
+      samples.push(lab(...rgb)); where.push(idx);
+    });
+    const asg = classify(samples, letters.map(L => PROTO_LAB[protoKey[L]]), 9);
+    const st = new Array(ST.length).fill('X'); where.forEach((i, n) => { st[i] = letters[asg[n]]; });
+    return st;
+  }
+  return { lab, dist, hungarian, classify, sampleFace, ORDER, buildNet, PROTO, PYRA_CELLS, ORDER_PYRA, TRI, samplePyra, buildPyra };
 })();
 if (typeof module !== 'undefined') module.exports = CAMSCAN;
 
@@ -2809,7 +2855,7 @@ if (typeof module !== 'undefined') module.exports = MAN;
   }
   function renderSolve() {
     $('svPuz').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === SV.puz));
-    $('svModoBox').hidden = SV.puz === 'pyra'; $('svCam').hidden = SV.puz === 'pyra';
+    $('svModoBox').hidden = SV.puz === 'pyra';
     $('svModo').value = SV.mode;
     if (SV.puz === 'pyra' ? !SV.pyr : !SV.net || SV.net.U.length !== (SV.puz === '333' ? 9 : 4)) setSolved();
     if (SV.puz !== 'pyra') SV.color = PAL.cube.some(p => p[0] === SV.color) ? SV.color : 'U'; else SV.color = PAL.pyra.some(p => p[0] === SV.color) ? SV.color : 'B';
@@ -3053,7 +3099,9 @@ if (typeof module !== 'undefined') module.exports = MAN;
 
 
   // ================= LEITURA PELA CÂMERA =================
-  const CAM = { N: 3, step: 0, raw: {}, stream: null, facing: 'environment', mode: null, size: 0.72, dx: 0, dy: 0, timer: 0 };
+  const CAM = { N: 3, pyra: false, step: 0, raw: {}, stream: null, facing: 'environment', mode: null, size: 0.72, dx: 0, dy: 0, timer: 0 };
+  const camOrder = () => CAM.pyra ? CAMSCAN.ORDER_PYRA : CAMSCAN.ORDER;
+  const camSample = (m, box) => CAM.pyra ? CAMSCAN.samplePyra(m, box) : CAMSCAN.sampleFace(m, box, CAM.N);
   const camMedia = () => CAM.mode === 'img' ? $('camImg') : $('camVideo');
   const FACENAME = { F: 'Frente', R: 'Direita', B: 'Trás', L: 'Esquerda', U: 'Cima', D: 'Baixo' };
   const FACECOL3 = { F: 'verde', R: 'vermelho', B: 'azul', L: 'laranja', U: 'branco', D: 'amarelo' };
@@ -3083,6 +3131,16 @@ if (typeof module !== 'undefined') module.exports = MAN;
   function camDraw(cols) {
     const b = camBox(), g = $('camGrid'); if (!b) { g.innerHTML = ''; return; }
     g.setAttribute('viewBox', `0 0 ${b.w} ${b.h}`); const N = CAM.N, c = b.s / N, out = [];
+    if (CAM.pyra) { // guia triangular
+      const P = q => `${(b.x + q[0] * b.s).toFixed(1)},${(b.y + q[1] * b.s).toFixed(1)}`, T = CAMSCAN.TRI;
+      out.push(`<path d="M0 0H${b.w}V${b.h}H0Z M${P(T.T)}L${P(T.A)}L${P(T.C)}Z" fill="#000" fill-opacity=".38" fill-rule="evenodd"/>`);
+      CAMSCAN.PYRA_CELLS.forEach((cell, k) => { out.push(`<polygon points="${cell.poly.map(P).join(' ')}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.5"/>`);
+        if (cols) { const [x, y] = P(cell.c).split(',').map(Number); out.push(`<circle cx="${x}" cy="${y}" r="${b.s * 0.035}" fill="rgb(${cols[k].join(',')})" stroke="#fff" stroke-width="2"/>`); } });
+      out.push(`<polygon points="${[T.T, T.A, T.C].map(P).join(' ')}" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>`);
+      const o = camOrder()[CAM.step];
+      if (o) out.push(`<text x="${b.x + b.s / 2}" y="${Math.max(16, b.y + CAMSCAN.TRI.T[1] * b.s - 10)}" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">↑ ${CAM.step === 3 ? 'ponta sem verde' : 'ponta sem amarelo'}</text>`);
+      g.innerHTML = out.join(''); return;
+    }
     out.push(`<path d="M0 0H${b.w}V${b.h}H0Z M${b.x} ${b.y}v${b.s}h${b.s}v${-b.s}Z" fill="#000" fill-opacity=".38" fill-rule="evenodd"/>`);
     out.push(`<rect x="${b.x}" y="${b.y}" width="${b.s}" height="${b.s}" fill="none" stroke="#fff" stroke-width="3" rx="8"/>`);
     for (let i = 1; i < N; i++) out.push(`<line x1="${b.x + i * c}" y1="${b.y}" x2="${b.x + i * c}" y2="${b.y + b.s}" stroke="#fff" stroke-opacity=".7" stroke-width="1.5"/><line x1="${b.x}" y1="${b.y + i * c}" x2="${b.x + b.s}" y2="${b.y + i * c}" stroke="#fff" stroke-opacity=".7" stroke-width="1.5"/>`);
@@ -3092,18 +3150,20 @@ if (typeof module !== 'undefined') module.exports = MAN;
     g.innerHTML = out.join('');
   }
   const ORDER_UP = { F: 'branco em cima', R: 'branco em cima', B: 'branco em cima', L: 'branco em cima', U: 'verde embaixo', D: 'verde em cima' };
-  function camLoop() { clearInterval(CAM.timer); const tick = () => { const b = camBox(); if (!b) return; try { camDraw(CAMSCAN.sampleFace(camMedia(), b.src, CAM.N)); } catch (e) {} }; tick(); CAM.timer = setInterval(tick, 220); }
+  function camLoop() { clearInterval(CAM.timer); const tick = () => { const b = camBox(); if (!b) return; try { camDraw(camSample(camMedia(), b.src)); } catch (e) {} }; tick(); CAM.timer = setInterval(tick, 220); }
   function camRenderStep() {
-    const o = CAMSCAN.ORDER[CAM.step];
-    $('camTitle').textContent = CAM.step < 6 ? `Face ${CAM.step + 1} de 6 — ${CAM.N === 3 ? FACECOL3[o.f] : FACENAME[o.f]}` : 'Pronto';
-    $('camTxt').innerHTML = CAM.step < 6 ? (CAM.N === 3 ? o.txt3 : o.txt2) + ' Encaixe a face no quadrado e toque em <b>Ler esta face</b>.' : '';
+    const ord = camOrder(), tot = ord.length, o = ord[CAM.step];
+    $('camTitle').textContent = CAM.step < tot ? `Face ${CAM.step + 1} de ${tot} — ${CAM.pyra ? o.name : CAM.N === 3 ? FACECOL3[o.f] : FACENAME[o.f]}` : 'Pronto';
+    $('camTxt').innerHTML = CAM.step < tot ? (CAM.pyra ? o.txt : CAM.N === 3 ? o.txt3 : o.txt2) + (CAM.pyra ? ' Encaixe a face no triângulo e toque em <b>Ler esta face</b>.' : ' Encaixe a face no quadrado e toque em <b>Ler esta face</b>.') : '';
     $('camBack').disabled = CAM.step === 0;
+    $('camFaces').style.gridTemplateColumns = `repeat(${tot},1fr)`;
+    if (CAM.pyra) { $('camFaces').innerHTML = ord.map((x, i) => { const r = CAM.raw[x.f];
+      return `<div class="cf ${i === CAM.step ? 'on' : ''}"><svg viewBox="-0.03 0.03 1.06 0.94">${CAMSCAN.PYRA_CELLS.map((cell, k) => { const cc = cell.c, q = cell.poly.map(p => [cc[0] + (p[0] - cc[0]) * 0.82, cc[1] + (p[1] - cc[1]) * 0.82]); return `<polygon points="${q.map(p => p.map(v => v.toFixed(3)).join(',')).join(' ')}" fill="${r ? `rgb(${r[k].join(',')})` : '#3b404b'}"/>`; }).join('')}</svg><span>${x.name}</span></div>`; }).join(''); return; }
     $('camFaces').innerHTML = CAMSCAN.ORDER.map((x, i) => { const r = CAM.raw[x.f]; const N = CAM.N;
       return `<div class="cf ${i === CAM.step ? 'on' : ''}"><svg viewBox="0 0 ${N} ${N}">${(r || Array(N * N).fill(null)).map((c, k) => `<rect x="${k % N + 0.06}" y="${Math.floor(k / N) + 0.06}" width=".88" height=".88" rx=".15" fill="${c ? `rgb(${c.join(',')})` : '#3b404b'}"/>`).join('')}</svg><span>${FACENAME[x.f]}</span></div>`; }).join('');
   }
   async function openCam() {
-    if (SV.puz === 'pyra') return;
-    CAM.N = SV.puz === '333' ? 3 : 2; CAM.step = 0; CAM.raw = {}; CAM.dx = 0; CAM.dy = 0;
+    CAM.pyra = SV.puz === 'pyra'; CAM.N = SV.puz === '333' ? 3 : 2; CAM.step = 0; CAM.raw = {}; CAM.dx = 0; CAM.dy = 0;
     const d = $('dlgCam'); if (d.showModal) d.showModal(); else d.setAttribute('open', '');
     camRenderStep(); $('camGrid').innerHTML = '';
     await camStart();
@@ -3111,11 +3171,18 @@ if (typeof module !== 'undefined') module.exports = MAN;
   function closeCam() { camStop(); const d = $('dlgCam'); if (d.open) { if (d.close) d.close(); else d.removeAttribute('open'); } }
   function camShot() {
     const b = camBox(); if (!b) { $('camMsg').textContent = 'Ainda não há imagem. Abra a câmera ou escolha uma foto.'; return; }
-    const o = CAMSCAN.ORDER[CAM.step]; CAM.raw[o.f] = CAMSCAN.sampleFace(camMedia(), b.src, CAM.N);
+    const o = camOrder()[CAM.step]; CAM.raw[o.f] = camSample(camMedia(), b.src);
     CAM.step++; $('camMsg').textContent = '';
     if (CAM.mode === 'img') { $('camImg').hidden = true; CAM.mode = CAM.stream ? 'video' : null; if (CAM.stream) $('camVideo').hidden = false; $('camGrid').innerHTML = ''; }
     camRenderStep();
-    if (CAM.step >= 6) {
+    if (CAM.pyra && CAM.step >= 4) {
+      SV.pyr = CAMSCAN.buildPyra(CAM.raw, PYRA.ST); closeCam(); renderEditor();
+      $('svMsg').innerHTML = '<p class="ok">Cores lidas pela câmera. Confira com o seu Pyraminx (toque num triângulo para corrigir) e toque em Resolver.</p>';
+      window.WORK({ kind: 'solvePyra', st: SV.pyr }).then(r => { if (r.res && r.res.error) $('svMsg').innerHTML = '<p>Li as cores, mas essa combinação não existe num Pyraminx. Compare com o seu e toque nos triângulos errados para corrigir.</p>'; }).catch(() => {});
+      $('svNet').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    if (!CAM.pyra && CAM.step >= 6) {
       const net = CAMSCAN.buildNet(CAM.N, CAM.raw);
       SV.net = net; closeCam(); renderEditor();
       const errs = validateCube(CAM.N, net);
@@ -3127,7 +3194,7 @@ if (typeof module !== 'undefined') module.exports = MAN;
   $('camClose').onclick = closeCam;
   $('dlgCam').addEventListener('close', camStop);
   $('camShot').onclick = camShot;
-  $('camBack').onclick = () => { if (CAM.step > 0) { CAM.step--; delete CAM.raw[CAMSCAN.ORDER[CAM.step].f]; camRenderStep(); } };
+  $('camBack').onclick = () => { if (CAM.step > 0) { CAM.step--; delete CAM.raw[camOrder()[CAM.step].f]; camRenderStep(); } };
   $('camFlip').onclick = () => { CAM.facing = CAM.facing === 'environment' ? 'user' : 'environment'; camStart(); };
   $('camOpen').onclick = () => camStart();
   $('camSize').oninput = e => { CAM.size = +e.target.value / 100; camDraw(); };
@@ -3144,6 +3211,7 @@ if (typeof module !== 'undefined') module.exports = MAN;
     g.addEventListener('pointerup', () => { dr = null; }); g.addEventListener('pointercancel', () => { dr = null; });
   }
   window.__svNet = () => JSON.parse(JSON.stringify(SV.net));
+  window.__svPyr = () => SV.pyr.slice();
   // controles do resolvedor
   $('svCtl').innerHTML = controlsHTML();
   // aba inicial
