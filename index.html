@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Embaralhador e cronômetro</title>
-<meta name="claude:search" content="Embaralhador e cronômetro para cubo mágico e outros quebra-cabeças da WCA: 2x2 a 7x7, Pyraminx, Skewb, Megaminx, Square-1 e Clock. Gera embaralhamentos de estado aleatório para 3x3, 2x2 e Pyraminx, variantes de treino do 3x3 (F2L, último par, OLL, PLL, ZBLL, BLD, FMC) e mostra o quebra-cabeça planificado já embaralhado, com passo a passo. O cronômetro funciona segurando e soltando, com inspeção opcional, penalidades, médias Ao5 e Ao12 e sessões por tipo. Parecido com o csTimer.">
+<meta name="claude:search" content="Embaralhador, cronômetro, resolvedor e manuais de cubo mágico. Gera embaralhamentos para 2x2 a 7x7, Pyraminx, Skewb, Megaminx, Square-1 e Clock, com cronômetro, médias e sessões. Na aba Resolver você pinta as cores do seu 3x3, 2x2 ou Pyraminx e vê a solução passo a passo num modelo 3D (método iniciante ou a mais curta). Na aba Manuais: notação e método iniciante de cada quebra-cabeça e o CFOP completo do 3x3 (F2L 41, OLL 57, PLL 21, OLL e PLL em 2 etapas, multislotting), com desenhos, busca e animação 3D de cada algoritmo.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14161b">
 <meta name="mobile-web-app-capable" content="yes">
@@ -34,6 +34,82 @@ button:focus-visible,input:focus-visible,select:focus-visible,#pad:focus-visible
 .muted{color:var(--muted)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+<style>
+#tabs{position:sticky;top:0;z-index:40;background:var(--deep);border-bottom:1px solid #2a2f38;padding:8px max(5vw,16px,env(safe-area-inset-left,0px)) 8px;padding-top:max(8px,env(safe-area-inset-top,0px))}
+#tabs .in{max-width:1180px;margin:0 auto;display:flex;gap:6px}
+#tabs button{flex:1;max-width:220px;min-height:44px;border-radius:12px;border:1.5px solid #343944;background:transparent;color:#cfd4dc;font-weight:700;font-size:15px}
+#tabs button[aria-current=page]{background:#f4f5f7;color:var(--deep);border-color:#f4f5f7}
+.dk{background:var(--deep);color:#f4f5f7}
+.dk h1{font-size:clamp(25px,5.4vw,46px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.01em}
+.dk .sub{color:#a9b0bb;margin:8px 0 0;max-width:62ch}
+.btn.sm{min-height:38px;padding:6px 12px;font-size:14px;border-radius:10px}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:800}
+/* resolver */
+.svgrid{display:grid;gap:26px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.svgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+#svNet svg{width:100%;height:auto;max-height:440px;display:block;touch-action:manipulation}
+#svNet rect[data-f]:not([data-fixed]),#svNet polygon[data-i]{cursor:pointer}
+#svNet .pnet{max-height:380px}
+.pal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.pal button{display:flex;align-items:center;gap:8px;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);padding:6px 10px;font-weight:600;font-size:14px;text-align:left}
+.pal button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.pal i{width:22px;height:22px;border-radius:6px;border:1px solid #0003;flex:none}
+.pal b{margin-left:auto;font:700 13px var(--mono);color:var(--muted)}
+@media(max-width:560px){.pal button span{display:none}.pal button{justify-content:space-between}.pal i{width:26px;height:26px}}.pal b.ok{color:#1f9d5b}.pal b.bad{color:#d23c42}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.svmodo{display:grid;gap:6px;margin:14px 0}.svmodo label{font-size:14px;color:var(--muted)}
+.svmodo select{min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);padding:8px 12px;font-size:16px}
+#svMsg ul{margin:12px 0 0;padding-left:20px;color:#d23c42}#svMsg p{margin:12px 0 0}#svMsg .ok{color:#1f9d5b}
+#svHint{font-size:14px;margin:10px 0 0}
+.view3d{position:relative;border-radius:18px;background:radial-gradient(circle at 50% 40%,#2a2f3a,#14161b 70%);overflow:hidden}
+.view3d canvas{width:100%;height:min(62vh,440px);display:block;touch-action:none;cursor:grab}
+.view3d .tip{position:absolute;left:12px;bottom:10px;font-size:12px;color:#aab1bc;pointer-events:none}
+#svNow{position:absolute;right:12px;top:10px;font:700 15px var(--mono);color:#f4f5f7}
+.pctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.pctl .btn{min-width:48px;font-size:18px;padding:8px 12px}
+.pctl select{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);padding:6px 10px}
+.pctl .cnt{font:700 14px var(--mono);color:var(--muted);margin-left:auto}
+#svSum{margin:14px 0 4px;font-weight:600}
+#svSteps{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:10px}
+#svSteps li{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--panel)}
+#svSteps li.on{border-color:var(--acc)}
+#svSteps h4{margin:0;font-size:16px}#svSteps p{margin:4px 0 8px;font-size:14px;color:var(--muted)}
+.mvs{display:flex;flex-wrap:wrap;gap:4px}
+.mvs button{font:700 15px var(--mono);border:0;border-radius:8px;padding:4px 7px;background:transparent;color:var(--ink);min-width:2.2em}
+.mvs button.rot{color:var(--acc)}.mvs button.done{opacity:.4}.mvs button.cur{background:var(--acc);color:#fff;opacity:1}
+/* manuais */
+.mnbar{display:grid;gap:12px;margin-top:16px}
+#mnBusca{min-height:48px;border-radius:12px;border:1.5px solid #3a3f49;background:var(--deep2);color:#f4f5f7;padding:10px 14px;font-size:16px;max-width:560px;width:100%}
+#mnBusca::placeholder{color:#8d95a1}
+#mnOut .mt{margin:0 0 6px}
+.part{margin-top:22px}
+.ph{display:flex;align-items:center;gap:10px;margin-bottom:10px}.ph h3{margin:0;font-size:21px}
+.lvl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--acc);border:1.5px solid currentColor;border-radius:999px;padding:2px 9px}
+.mstep{border:1.5px solid var(--line);border-radius:16px;margin:10px 0;background:var(--bg)}
+.mstep>summary{cursor:pointer;padding:14px 16px;font-weight:700;font-size:17px;list-style:none;display:flex;align-items:center;gap:10px}
+.mstep>summary::-webkit-details-marker{display:none}
+.mstep>summary::before{content:'›';font-size:22px;line-height:1;transition:transform .15s;color:var(--muted)}
+.mstep[open]>summary::before{transform:rotate(90deg)}
+.mstep .nb{margin-left:auto;font:700 13px var(--mono);color:var(--muted)}
+.mstep>p{margin:0 16px 12px;max-width:75ch}
+.its{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;padding:4px 12px 14px}
+.it{display:flex;gap:12px;align-items:flex-start;border-radius:12px;background:var(--panel);padding:10px}
+.dgm{width:104px;flex:none;aspect-ratio:1;display:grid;place-items:center}
+.dgm svg{width:100%;height:100%;color:var(--muted)}
+.dgm.wide{width:156px;aspect-ratio:auto;min-height:96px}
+.itx{min-width:0;flex:1}.itx h5{margin:0;font-size:15px}
+.alg{font:700 15px/1.4 var(--mono);margin:4px 0;word-spacing:2px}
+.alts{font:600 12.5px/1.45 var(--mono);color:var(--muted);margin:2px 0 6px}
+.hit .crumb{font-size:14px;color:var(--muted);margin:16px 0 0}.hit .crumb button{border:0;background:none;color:var(--acc);font-weight:700;padding:0}
+#dlg3d{border:0;border-radius:20px;padding:0;width:min(560px,94vw);background:var(--bg);color:var(--ink)}
+#dlg3d::backdrop{background:#000a}
+#dlg3d .hd{display:flex;align-items:center;gap:10px;padding:14px 16px 8px}#dlg3d h3{margin:0;font-size:17px;flex:1}
+#dlg3d .bd{padding:0 16px 16px}
+#d3Alg{font:700 16px/1.6 var(--mono);margin:10px 0 0;word-spacing:3px}
+#d3Alg .done{opacity:.4}#d3Alg .cur{background:var(--acc);color:#fff;border-radius:6px;padding:0 4px}
+#dlg3d canvas{height:min(52vh,380px)}
 </style>
 </head>
 <body>
@@ -88,6 +164,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,#pad:focus-visible
 #run[data-s=hold] #runTime{color:var(--stop)}
 #run[data-s=ready] #runTime{color:var(--go)}
 </style>
+<nav id="tabs" aria-label="Seções do app"><div class="in"><button type="button" data-t="timer" aria-current="page">Cronômetro</button><button type="button" data-t="solve" aria-current="false">Resolver</button><button type="button" data-t="man" aria-current="false">Manuais</button></div></nav>
 <header id="hero" class="band">
  <div class="wrap">
   <h1>Embaralhador e cronômetro</h1>
@@ -229,7 +306,45 @@ td+td,th+th{text-align:right;font-family:var(--mono);font-weight:700}
 footer{border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
 footer p{max-width:80ch;margin:0 0 10px}
 </style>
-<footer class="band">
+
+<section id="resolver" class="dk band" hidden>
+ <div class="wrap">
+  <h1>Resolver</h1>
+  <p class="sub">Pinte as cores do seu quebra-cabeça e veja a solução passo a passo num modelo 3D.</p>
+  <nav class="chips" id="svPuz" aria-label="Quebra-cabeça para resolver"></nav>
+ </div>
+</section>
+<section id="resolver2" class="band" hidden>
+ <div class="wrap svgrid">
+  <div>
+   <h2>Cores</h2>
+   <div class="pal" id="svPal"></div>
+   <div id="svNet"></div>
+   <p id="svHint" class="muted"></p>
+   <div class="row" style="margin-top:12px"><button class="btn sm" id="svDoScr">Do embaralhamento atual</button><button class="btn sm" id="svSolved">Resolvido</button><button class="btn sm" id="svClear">Limpar</button><button class="btn sm" id="svRand">Aleatório</button></div>
+   <div class="svmodo" id="svModoBox"><label for="svModo">Tipo de solução</label><select id="svModo"><option value="ini">Por etapas (método iniciante)</option><option value="curta">A mais curta</option></select></div>
+   <button class="btn pri" id="svGo" style="width:100%;min-height:52px;font-size:17px">Resolver</button>
+   <div id="svMsg" aria-live="polite"></div>
+  </div>
+  <div id="svResult" hidden>
+   <h2>Solução</h2>
+   <div class="view3d"><canvas id="svCanvas" aria-label="Modelo 3D do quebra-cabeça"></canvas><span class="tip">Arraste para girar</span><span id="svNow"></span></div>
+   <div id="svCtl"></div>
+   <p id="svSum"></p>
+   <ol id="svSteps"></ol>
+  </div>
+ </div>
+</section>
+<section id="manuais" class="dk band" hidden>
+ <div class="wrap">
+  <h1>Manuais</h1>
+  <p class="sub">Notação, método iniciante de cada quebra-cabeça e o CFOP completo do 3x3. Todos os algoritmos foram conferidos num simulador.</p>
+  <div class="mnbar"><nav class="chips" id="mnPuz" aria-label="Escolher manual"></nav><input id="mnBusca" type="search" placeholder="Buscar: T-perm, Sune, OLL 27, paridade, cruz…" aria-label="Buscar nos manuais"></div>
+ </div>
+</section>
+<section id="manuais2" class="band" hidden><div class="wrap" id="mnOut"></div></section>
+<dialog id="dlg3d" aria-labelledby="d3Title"><div class="hd"><h3 id="d3Title"></h3><button class="btn sm" id="d3Close">Fechar</button></div><div class="bd"><div class="view3d"><canvas id="d3Canvas" aria-label="Animação 3D do algoritmo"></canvas><span class="tip">Arraste para girar</span></div><p id="d3Alg"></p><div id="d3Ctl"></div></div></dialog>
+<footer class="band" id="rodape">
  <div class="wrap">
   <p><b>Estado aleatório</b> (3x3, 2x2 e Pyraminx): o programa sorteia uma posição qualquer do quebra-cabeça, todas com a mesma chance, e calcula uma sequência que leva até ela. É o método das competições da WCA. No 3x3 usa o algoritmo de duas fases de Kociemba; no 2x2 e no Pyraminx, a menor sequência possível. As variantes de treino do 3x3 sorteiam só as peças daquela etapa e deixam o resto resolvido.</p>
   <p><b>Movimentos aleatórios</b> (4x4 a 7x7, Skewb, Square-1 e as variantes de 2 e 3 faces): sequências sorteadas sem repetir a mesma camada seguida. No Square-1, toda barra “/” é possível no quebra-cabeça real. Megaminx e Clock seguem o formato oficial da WCA.</p>
@@ -596,7 +711,7 @@ const SOLVER = (() => {
       const s = q[h++], ec = (s / 81) | 0, cc = s % 81, d = dist[s] + 1;
       for (let m = 0; m < 8; m++) { const n = EMOVE[ec * 8 + m] * 81 + CMOVE[cc * 8 + m]; if (dist[n] === 255) { dist[n] = d; q[tl++] = n; } }
     }
-    TP = { EMOVE, CMOVE, dist, q, count: tl };
+    TP = { EMOVE, CMOVE, dist, q, count: tl, eslots, cslots };
   };
   const scramblePyra = () => {
     initPyra();
@@ -617,7 +732,54 @@ const SOLVER = (() => {
     }
   };
 
-  return { FACES, MV, BASE, ident, mult, applyMoves, parseMoves, fmt, invert, init3, solve3, randomCube, scramble3, SUBSETS,
+  // ---------- resolver um estado dado (aba Resolver) ----------
+  const solvePyra = st => {
+    initPyra();
+    const { EMOVE, CMOVE, dist, eslots, cslots } = TP, P = PYRA, S = P.solved();
+    let cur = st.slice(); const tips = [];
+    for (const v of P.VN) {
+      for (let k = 0; k < 3; k++) {
+        const ok = P.ST.every((s, i) => s.type !== 'tip' || s.a !== v || cur[i] === cur[P.ST.findIndex(t => t.type === 'ctr' && t.a === v && t.face === s.face)]);
+        if (ok) break;
+        cur = P.apply(cur, [v.toLowerCase()]); tips.push(v.toLowerCase());
+      }
+    }
+    const tipsS = [];
+    for (const v of ['u', 'l', 'r', 'b']) { const n = tips.filter(t => t === v).length; if (n === 1) tipsS.push(v); else if (n === 2) tipsS.push(v + "'"); }
+    const ep = [], ob = [];
+    for (let e = 0; e < 6; e++) {
+      const cols = eslots[e].map(i => cur[i]);
+      const piece = eslots.findIndex(sl => sl.map(i => S[i]).slice().sort().join() === cols.slice().sort().join());
+      if (piece < 0) return { error: 'aresta impossível' };
+      ep.push(piece); ob.push(cols.indexOf(S[eslots[piece][0]]));
+    }
+    if (new Set(ep).size !== 6) return { error: 'arestas repetidas' };
+    let nb = 0; for (let e = 0; e < 6; e++) nb = nb * 2 + ob[e];
+    let cc = 0;
+    for (let c = 0; c < 4; c++) { const o = cslots[c].map(i => cur[i]).indexOf(S[cslots[c][0]]); if (o < 0) return { error: 'centro impossível' }; cc = cc * 3 + o; }
+    let s = (permRank(ep, 6) * 64 + nb) * 81 + cc;
+    if (dist[s] === 255) return { error: 'estado impossível (aresta invertida ou trocada)' };
+    const sol = [];
+    while (dist[s] > 0) {
+      const ec = (s / 81) | 0, c2 = s % 81;
+      for (let m = 0; m < 8; m++) { const n = EMOVE[ec * 8 + m] * 81 + CMOVE[c2 * 8 + m]; if (dist[n] === dist[s] - 1) { sol.push(PMOVES[m]); s = n; break; } }
+    }
+    return { tips: tipsS, moves: sol };
+  };
+  const solveState3 = cube => { init3(); const r = solve3(cube, 22) || solve3(cube, 25) || solve3(cube, 30); return r ? fmt(r) : null; };
+  const solveState2 = (p, o) => {
+    init2(); const { pm, om, dist } = T2; let s = p * 729 + o; if (dist[s] === 255) return null; const sol = [];
+    while (dist[s] > 0) { const pp = (s / 729) | 0, oo = s % 729; for (let m = 0; m < 9; m++) { const n = pm[pp * 9 + m] * 729 + om[oo * 9 + m]; if (dist[n] === dist[s] - 1) { sol.push(M2[m]); s = n; break; } } }
+    return fmt(sol);
+  };
+  const coord2 = c => { // c: cubo por peças com o canto 6 (DBL) no lugar
+    const map = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 7: 6 };
+    const p = permRank(P7.map(pos => map[c.cp[pos]]), 7);
+    let o = 0; for (let k = 0; k < 6; k++) o = o * 3 + c.co[P7[k]];
+    return [p, o];
+  };
+
+  return { solvePyra, solveState3, solveState2, coord2, permRank, FACES, MV, BASE, ident, mult, applyMoves, parseMoves, fmt, invert, init3, solve3, randomCube, scramble3, SUBSETS,
     init2, scramble2, get T2() { return T2; }, initPyra, scramblePyra, get TP() { return TP; }, getTwist, getFlip };
 })();
 
@@ -631,6 +793,9 @@ else if (typeof self !== 'undefined' && typeof window === 'undefined') {
       else if (kind === '333') scr = SOLVER.fmt(SOLVER.scramble3(sub));
       else if (kind === '222') scr = SOLVER.fmt(SOLVER.scramble2());
       else if (kind === 'pyra') scr = SOLVER.scramblePyra();
+      else if (kind === 'solve333') { self.postMessage({ id, sol: SOLVER.solveState3(e.data.cube) }); return; }
+      else if (kind === 'solve222') { self.postMessage({ id, sol: SOLVER.solveState2(e.data.p, e.data.o) }); return; }
+      else if (kind === 'solvePyra') { self.postMessage({ id, res: SOLVER.solvePyra(e.data.st) }); return; }
       self.postMessage({ id, scr });
     } catch (err) { self.postMessage({ id, error: String(err) }); }
   };
@@ -678,13 +843,16 @@ const PUZ = (() => {
     const cache = {};
     const perm = tok => {
       if (cache[tok]) return cache[tok];
-      const m = /^(\d*)([URFDLBMxyz])(w?)(2'|2|'|)$/.exec(tok);
+      const m = /^(\d*)([URFDLBMESxyzrlfudb])(w?)(2'|2|'|)$/.exec(tok);
       if (!m) throw new Error('movimento inválido: ' + tok);
-      const [, num, f, w, suf] = m;
+      let [, num, f, w, suf] = m;
+      if ('rlfudb'.includes(f)) { f = f.toUpperCase(); w = 'w'; }
       const turns = suf === "'" ? 3 : suf.startsWith('2') ? 2 : 1;
       let axis, q, sel;
       if ('xyz'.includes(f)) { axis = 'xyz'.indexOf(f); q = -1; sel = () => true; }
       else if (f === 'M') { axis = 0; q = 1; sel = p => p[0] === 0; }
+      else if (f === 'E') { axis = 1; q = 1; sel = p => p[1] === 0; }
+      else if (f === 'S') { axis = 2; q = -1; sel = p => p[2] === 0; }
       else {
         const [a, side, qq] = DEF[f];
         axis = a; q = qq;
@@ -908,7 +1076,7 @@ let reqId = 0;
 try {
   const src = $('pyra-src').textContent + '\n' + $('solver-src').textContent;
   worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
-  worker.onmessage = e => { const p = pending[e.data.id]; if (!p) return; delete pending[e.data.id]; e.data.error ? p.rej(new Error(e.data.error)) : p.res(e.data.scr); };
+  worker.onmessage = e => { const p = pending[e.data.id]; if (!p) return; delete pending[e.data.id]; e.data.error ? p.rej(new Error(e.data.error)) : p.res(p.raw ? e.data : e.data.scr); };
   worker.onerror = () => { worker = null; for (const k in pending) { const p = pending[k]; delete pending[k]; p.retry(); } };
 } catch (e) { worker = null; }
 const local = (kind, sub) => kind === '333' ? SOLVER.fmt(SOLVER.scramble3(sub)) : kind === '222' ? SOLVER.fmt(SOLVER.scramble2()) : SOLVER.scramblePyra();
@@ -918,6 +1086,15 @@ const ask = (kind, sub) => new Promise((res, rej) => {
   const id = ++reqId;
   pending[id] = { res, rej, retry: runLocal };
   worker.postMessage({ id, kind, sub });
+});
+// pedidos genéricos ao worker (aba Resolver)
+const localWork = m => m.kind === 'solve333' ? { sol: SOLVER.solveState3(m.cube) } : m.kind === 'solve222' ? { sol: SOLVER.solveState2(m.p, m.o) } : { res: SOLVER.solvePyra(m.st) };
+window.WORK = msg => new Promise((res, rej) => {
+  const runLocal = () => setTimeout(() => { try { res(localWork(msg)); } catch (err) { rej(err); } }, 30);
+  if (!worker) return runLocal();
+  const id = ++reqId;
+  pending[id] = { res, rej, retry: runLocal, raw: true };
+  worker.postMessage({ ...msg, id });
 });
 const firstFace = s => s.trim()[0];
 const lastFace = s => { const t = s.trim().split(/\s+/); return t[t.length - 1][0]; };
@@ -1193,6 +1370,7 @@ addEventListener('pointerup', () => { if (T.phase !== 'idle' || T.ignore) releas
 addEventListener('pointercancel', () => { if (T.phase === 'hold' || T.phase === 'arm') cancelTiming(); });
 const isField = t => t && t.closest && t.closest('input,select,textarea');
 addEventListener('keydown', e => {
+  if (document.body.dataset.tab && document.body.dataset.tab !== 'timer' && T.phase === 'idle') return;
   if (T.phase === 'run') { e.preventDefault(); if (!e.repeat) stop(); return; }
   if (e.key === 'Escape' && T.phase !== 'idle') { cancelTiming(); return; }
   if (e.code !== 'Space' || isField(e.target)) {
@@ -1203,6 +1381,7 @@ addEventListener('keydown', e => {
   if (!e.repeat) press();
 });
 addEventListener('keyup', e => {
+  if (document.body.dataset.tab && document.body.dataset.tab !== 'timer' && T.phase === 'idle' && !T.ignore) return;
   if (T.ignore) { T.ignore = false; if (e.code === 'Space') e.preventDefault(); return; }
   if (e.code === 'Space' && !isField(e.target)) { e.preventDefault(); release(); }
 });
@@ -1257,10 +1436,1489 @@ const start = d => {
   renderChips(); renderStats(); showIdle(); setPad();
   if (st.scr) { renderScr(); prefetch(); } else novo();
 };
+window.TIMER = { get puz() { return st.puz; }, get type() { return st.type; }, get scr() { return st.scr; }, get puzName() { const p = puzOf(st.puz); return p ? p.name : st.puz; } };
 window.claude?.hot?.snapshot?.(() => ({ puz: st.puz, type: st.type, scr: st.scr, step: st.step }));
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
 
 }
+</script>
+<script>
+// Motor genérico de quebra-cabeças por adesivos (geometria 3D): pyraminx, skewb e megaminx.
+(function (root) {
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const len = a => Math.sqrt(dot(a, a)), unit = a => mul(a, 1 / len(a));
+  function rot(axis, ang) {
+    const [x, y, z] = unit(axis), c = Math.cos(ang), s = Math.sin(ang), t = 1 - c;
+    return [[t * x * x + c, t * x * y - s * z, t * x * z + s * y], [t * x * y + s * z, t * y * y + c, t * y * z - s * x], [t * x * z - s * y, t * y * z + s * x, t * z * z + c]];
+  }
+  const mv = (m, p) => [m[0][0] * p[0] + m[0][1] * p[1] + m[0][2] * p[2], m[1][0] * p[0] + m[1][1] * p[1] + m[1][2] * p[2], m[2][0] * p[0] + m[2][1] * p[1] + m[2][2] * p[2]];
+  const centroid = poly => mul(poly.reduce(add, [0, 0, 0]), 1 / poly.length);
+  function solve3(n1, d1, n2, d2, n3, d3) { // interseção de 3 planos x·ni = di
+    const c23 = cross(n2, n3), c31 = cross(n3, n1), c12 = cross(n1, n2), det = dot(n1, c23);
+    return mul(add(add(mul(c23, d1), mul(c31, d2)), mul(c12, d3)), 1 / det);
+  }
+
+  // def: {stickers:[{poly, face}], colors:[...], axes:{NAME:{axis, depth, turn(rad, horário visto de fora), max}}}
+  function build(def) {
+    const st = def.stickers.map(s => ({ poly: s.poly, face: s.face, c: centroid(s.poly), n: unit(def.normals[s.face]) }));
+    const N = st.length, moves = {};
+    function permFor(axis, depth, ang) {
+      const R = rot(axis, ang), u = unit(axis), p = Array.from({ length: N }, (_, i) => i), sel = [];
+      for (let i = 0; i < N; i++) if (dot(st[i].c, u) > depth) {
+        sel.push(i);
+        const c2 = mv(R, st[i].c), n2 = mv(R, st[i].n);
+        let best = -1, bd = 1e9;
+        for (let j = 0; j < N; j++) { const d = len(sub(c2, st[j].c)) + len(sub(n2, st[j].n)); if (d < bd) { bd = d; best = j; } }
+        if (bd > 1e-6) throw new Error('movimento sem correspondência: ' + bd);
+        p[best] = i; // cor nova em best = cor antiga em i
+      }
+      return { perm: p, sel };
+    }
+    for (const [name, a] of Object.entries(def.axes)) {
+      const base = a.turn; // ângulo de 1 unidade no sentido horário (visto de fora): rotação negativa em torno do eixo
+      const mk = (k, suf) => { const r = permFor(a.axis, a.depth, -base * k); moves[name + suf] = { perm: r.perm, sel: r.sel, axis: unit(a.axis), ang: -base * k }; };
+      mk(1, ''); mk(-1, "'");
+      if (a.max >= 2) { mk(2, '2'); mk(-2, "2'"); }
+    }
+    const solved = () => st.map(s => s.face);
+    const apply = (state, alg) => {
+      let s = state.slice();
+      for (const t of (Array.isArray(alg) ? alg : alg.split(/\s+/).filter(Boolean))) {
+        const m = moves[t]; if (!m) throw new Error('movimento inválido: ' + t);
+        const ns = s.slice(); for (let j = 0; j < N; j++) ns[j] = s[m.perm[j]]; s = ns;
+      }
+      return s;
+    };
+    return { stickers: st, moves, solved, apply, colors: def.colors, view: def.view, name: def.name };
+  }
+
+  // ---------- Pyraminx ----------
+  function pyraminx() {
+    const Vt = { U: [1, 1, 1], R: [1, -1, -1], B: [-1, 1, -1], L: [-1, -1, 1] };
+    // faces: oposta a cada vértice. Cores: oposta a B = frente verde, oposta a R = esquerda vermelha, oposta a L = direita azul, oposta a U = baixo amarela
+    const faces = [['B', 'F'], ['R', 'L'], ['L', 'R'], ['U', 'D']];
+    const normals = [], stickers = [];
+    faces.forEach(([opp, nm], fi) => {
+      const vs = Object.keys(Vt).filter(k => k !== opp).map(k => Vt[k]);
+      normals.push(mul(Vt[opp], -1));
+      const P = (i, j, k) => mul(add(add(mul(vs[0], i), mul(vs[1], j)), mul(vs[2], k)), 1 / 3);
+      for (let i = 0; i <= 2; i++) for (let j = 0; j <= 2 - i; j++) { const k = 2 - i - j; stickers.push({ poly: [P(i + 1, j, k), P(i, j + 1, k), P(i, j, k + 1)], face: fi }); }
+      for (let i = 0; i <= 1; i++) for (let j = 0; j <= 1 - i; j++) { const k = 1 - i - j; stickers.push({ poly: [P(i + 1, j + 1, k), P(i + 1, j, k + 1), P(i, j + 1, k + 1)], face: fi }); }
+    });
+    const h = 4 / Math.sqrt(3), top = Math.sqrt(3), axes = {};
+    axes.Y = { axis: Vt.U, depth: -9, turn: 2 * Math.PI / 3, max: 1 }; // gira o quebra-cabeça inteiro em volta do vértice de cima
+    for (const k of ['U', 'L', 'R', 'B']) {
+      axes[k] = { axis: Vt[k], depth: top - 2 * h / 3 + 0.01, turn: 2 * Math.PI / 3, max: 1 };
+      axes[k.toLowerCase()] = { axis: Vt[k], depth: top - h / 3 + 0.01, turn: 2 * Math.PI / 3, max: 1 };
+    }
+    return build({ name: 'pyra', stickers, normals, axes, colors: ['#1fa64a', '#d62828', '#1f6fd6', '#f2d22e'] });
+  }
+
+  // ---------- Skewb ----------
+  function skewb() {
+    // eixos: x direita, y cima, z frente. Faces na ordem U R F D L B; cores com branco em cima e verde na frente
+    const FN = [[0, 1, 0], [1, 0, 0], [0, 0, 1], [0, -1, 0], [-1, 0, 0], [0, 0, -1]];
+    const stickers = [];
+    FN.forEach((n, fi) => {
+      const a = n.map(Math.abs), u = a[0] ? [0, 1, 0] : [1, 0, 0], w = cross(n, u);
+      const P = (s, t) => add(n, add(mul(u, s), mul(w, t)));
+      const mids = [P(1, 0), P(0, 1), P(-1, 0), P(0, -1)];
+      stickers.push({ poly: mids, face: fi });
+      for (const [s, t] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) stickers.push({ poly: [P(s, t), P(0, t), P(s, 0)], face: fi });
+    });
+    const axes = {
+      R: { axis: [1, -1, -1], depth: 0, turn: 2 * Math.PI / 3, max: 1 }, L: { axis: [-1, -1, 1], depth: 0, turn: 2 * Math.PI / 3, max: 1 },
+      U: { axis: [-1, 1, -1], depth: 0, turn: 2 * Math.PI / 3, max: 1 }, B: { axis: [-1, -1, -1], depth: 0, turn: 2 * Math.PI / 3, max: 1 },
+      // rotações do quebra-cabeça inteiro (x, y, z como no cubo)
+      x: { axis: [1, 0, 0], depth: -9, turn: Math.PI / 2, max: 2 }, y: { axis: [0, 1, 0], depth: -9, turn: Math.PI / 2, max: 2 }, z: { axis: [0, 0, 1], depth: -9, turn: Math.PI / 2, max: 2 },
+    };
+    return build({ name: 'skewb', stickers, normals: FN, axes, colors: ['#ffffff', '#d62828', '#1fa64a', '#f2d22e', '#f08a1c', '#1f6fd6'] });
+  }
+
+  // ---------- Megaminx ----------
+  function megaminx() {
+    const phi = (1 + Math.sqrt(5)) / 2;
+    let ico = [];
+    for (const s1 of [1, -1]) for (const s2 of [1, -1]) { ico.push([0, s1, s2 * phi], [s1, s2 * phi, 0], [s2 * phi, 0, s1]); }
+    ico = ico.map(unit);
+    // orientação: U = (0, 1, phi) girado para o eixo y; frente F escolhida entre os vizinhos
+    const up = ico.find(v => Math.abs(v[0]) < 1e-9 && v[1] > 0 && v[2] > 0);
+    // matriz que leva 'up' para (0,1,0)
+    const axisR = cross(up, [0, 1, 0]), angR = Math.acos(dot(up, [0, 1, 0]));
+    const R0 = rot(axisR, angR); ico = ico.map(v => mv(R0, v));
+    const near = (a, b) => len(sub(a, b)) < 1e-6;
+    const U = [0, 1, 0], D = [0, -1, 0];
+    const upper = ico.filter(v => v[1] > 0.1 && v[1] < 0.99), lower = ico.filter(v => v[1] < -0.1 && v[1] > -0.99);
+    // frente: vizinho de U com maior z (girar em y para que exista um com x=0)
+    let f = upper.reduce((b, v) => (v[2] > b[2] ? v : b));
+    const angY = Math.atan2(f[0], f[2]); const RY = rot([0, 1, 0], -angY); ico = ico.map(v => mv(RY, v));
+    const up2 = ico.filter(v => v[1] > 0.1 && v[1] < 0.99), lo2 = ico.filter(v => v[1] < -0.1 && v[1] > -0.99);
+    const az = v => Math.atan2(v[0], v[2]); // 0 = frente, positivo = direita
+    const sortAz = arr => arr.slice().sort((a, b) => ((az(a) + 2 * Math.PI + 0.01) % (2 * Math.PI)) - ((az(b) + 2 * Math.PI + 0.01) % (2 * Math.PI)));
+    const ups = sortAz(up2), los = sortAz(lo2); // ups: F, R, BR, BL, L ; los começando à direita de F
+    const named = { U: U, F: ups[0], R: ups[1], BR: ups[2], BL: ups[3], L: ups[4], D: D };
+    // faces de baixo: entre F e R = DR, entre R e BR = DBR, entre BR e BL = B, entre BL e L = DBL, entre L e F = DL
+    for (const v of los) {
+      const a = (az(v) * 180 / Math.PI + 360) % 360;
+      const nm = a < 72 ? 'DR' : a < 144 ? 'DBR' : a < 216 ? 'B' : a < 288 ? 'DBL' : 'DL';
+      named[nm] = v;
+    }
+    const order = ['U', 'F', 'R', 'BR', 'BL', 'L', 'DR', 'DBR', 'B', 'DBL', 'DL', 'D'];
+    const normals = order.map(k => named[k]);
+    const d = 1, adjDot = 1 / Math.sqrt(5);
+    // profundidade de corte: centro do pentágono ~ metade da face
+    const stickers = [];
+    // apótema
+    let cdepth;
+    {
+      const n = normals[0], nb = normals.filter(m => Math.abs(dot(m, n) - adjDot) < 1e-6)[0];
+      const edgeMid = solve3(n, d, nb, d, cross(n, nb), 0); // ponto da aresta mais próximo do centro
+      const ctr = mul(n, d), toEdge = sub(edgeMid, ctr), a = len(toEdge);
+      const pt = add(ctr, mul(unit(toEdge), 0.5 * a));
+      cdepth = dot(pt, nb);
+    }
+    normals.forEach((n, fi) => {
+      let nbs = normals.filter(m => Math.abs(dot(m, n) - adjDot) < 1e-6);
+      // ordenar vizinhos em volta de n
+      const ref = unit(sub(nbs[0], mul(n, dot(nbs[0], n)))), ref2 = cross(n, ref);
+      nbs = nbs.slice().sort((a, b) => Math.atan2(dot(a, ref2), dot(a, ref)) - Math.atan2(dot(b, ref2), dot(b, ref)));
+      const m = i => nbs[(i + 5) % 5];
+      const Vx = i => solve3(n, d, m(i), d, m(i + 1), d);
+      const C = i => solve3(n, d, m(i), cdepth, m(i + 1), cdepth);
+      const Ea = i => solve3(n, d, m(i), d, m(i - 1), cdepth), Eb = i => solve3(n, d, m(i), d, m(i + 1), cdepth);
+      stickers.push({ poly: [0, 1, 2, 3, 4].map(C), face: fi });
+      for (let i = 0; i < 5; i++) {
+        stickers.push({ poly: [Ea(i), Eb(i), C(i), C(i - 1)], face: fi });
+        stickers.push({ poly: [Vx(i), Ea(i + 1), C(i), Eb(i)], face: fi });
+      }
+    });
+    const axes = {};
+    order.forEach((k, i) => { axes[k] = { axis: normals[i], depth: cdepth - 1e-6, turn: 2 * Math.PI / 5, max: 2 }; });
+    return build({ name: 'mega', stickers, normals, axes, faceNames: order,
+      colors: ['#ffffff', '#1fa64a', '#d62828', '#1f6fd6', '#f2d22e', '#8e44ad', '#9be35a', '#ff9ec7', '#f5e6a8', '#7fd3f7', '#f08a1c', '#8c8c8c'] });
+  }
+
+  const GEO = { build, pyraminx, skewb, megaminx, vec: { add, sub, mul, dot, cross, len, unit, rot, mv, centroid } };
+  if (typeof module !== 'undefined') module.exports = GEO; else root.GEO = GEO;
+})(this);
+
+</script>
+<script>
+// Square-1: modelo de peças (12 fatias de 30° por camada) + camada do meio
+(function (root) {
+  const SOLVED = () => ({ top: [0, 0, 1, 2, 2, 3, 4, 4, 5, 6, 6, 7], bot: [8, 8, 9, 10, 10, 11, 12, 12, 13, 14, 14, 15], mid: 0 });
+  const turn = (L, k) => { const o = new Array(12); for (let s = 0; s < 12; s++) o[(((s + k) % 12) + 12) % 12] = L[s]; return o; };
+  const cutOK = L => L[0] !== L[11] && L[5] !== L[6];
+  function slash(st) {
+    if (!cutOK(st.top) || !cutOK(st.bot)) throw new Error('barra bloqueada');
+    const nt = st.top.slice(), nb = st.bot.slice();
+    for (let s = 6; s < 12; s++) { const b = (5 - s + 12) % 12; nt[s] = st.bot[b]; nb[b] = st.top[s]; }
+    return { top: nt, bot: nb, mid: st.mid ^ 1 };
+  }
+  function parse(alg) {
+    const out = []; const re = /\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)|\//g; let m;
+    while ((m = re.exec(alg))) out.push(m[0] === '/' ? '/' : [parseInt(m[1]), parseInt(m[2])]);
+    return out;
+  }
+  function apply(st, alg) {
+    let s = { top: st.top.slice(), bot: st.bot.slice(), mid: st.mid };
+    for (const t of (typeof alg === 'string' ? parse(alg) : alg)) {
+      if (t === '/') s = slash(s); else s = { top: turn(s.top, t[0]), bot: turn(s.bot, -t[1]), mid: s.mid };
+    }
+    return s;
+  }
+  const isCorner = p => p % 2 === 0;
+  const eq = (a, b) => a.mid === b.mid && a.top.every((x, i) => x === b.top[i]) && a.bot.every((x, i) => x === b.bot[i]);
+  // resolvido a menos de giro de camada (U/D) com o meio certo
+  const solvedUpToAUF = s => { const S = SOLVED(); if (s.mid) return false; for (let a = 0; a < 12; a++) for (let b = 0; b < 12; b++) if (eq({ top: turn(s.top, a), bot: turn(s.bot, b), mid: 0 }, S)) return [a, b]; return false; };
+  // cores: topo branco (W) / base amarela (Y). Faces laterais (de cima, sentido horário a partir da frente): 3 frente, 0 esquerda, 1 trás, 2 direita
+  const FACE = ['O', 'B', 'R', 'G']; // face 0 esquerda laranja, 1 trás azul, 2 direita vermelha, 3 frente verde
+  // cores laterais de cada peça (resolvida): canto em fatias 3k,3k+1 fica entre a face k-1 e k; aresta em 3k+2 na face k
+  const SIDE = {};
+  for (let k = 0; k < 4; k++) {
+    SIDE[2 * k] = [FACE[(k + 3) % 4], FACE[k]]; SIDE[2 * k + 1] = [FACE[k]];
+  }
+  // base: a peça de baixo na fatia b; vista de cima as fatias também crescem no sentido horário
+  for (let k = 0; k < 4; k++) { SIDE[8 + 2 * k] = [FACE[(k + 3) % 4], FACE[k]]; SIDE[8 + 2 * k + 1] = [FACE[k]]; }
+  const SQ1 = { SOLVED, turn, cutOK, slash, parse, apply, eq, solvedUpToAUF, isCorner, SIDE, FACE };
+  if (typeof module !== 'undefined') module.exports = SQ1; else root.SQ1 = SQ1;
+})(this);
+
+</script>
+<script>
+// Visualizador 3D em <canvas> (sem bibliotecas): cubos NxN por peças e quebra-cabeças por adesivos (geo.js).
+const R3D = (() => {
+  const COLORS = { U: '#ffffff', D: '#ffd500', F: '#00a651', B: '#1e5bd8', R: '#d81b2a', L: '#ff7a00', X: '#3a3f4a' };
+  const rotV = (v, axis, ang) => { const c = Math.cos(ang), s = Math.sin(ang); const [x, y, z] = v;
+    if (axis === 0) return [x, y * c - z * s, y * s + z * c]; if (axis === 1) return [x * c + z * s, y, -x * s + z * c]; return [x * c - y * s, x * s + y * c, z]; };
+  const rodr = (v, k, ang) => { const c = Math.cos(ang), s = Math.sin(ang), d = k[0] * v[0] + k[1] * v[1] + k[2] * v[2];
+    const cr = [k[1] * v[2] - k[2] * v[1], k[2] * v[0] - k[0] * v[2], k[0] * v[1] - k[1] * v[0]];
+    return [v[0] * c + cr[0] * s + k[0] * d * (1 - c), v[1] * c + cr[1] * s + k[1] * d * (1 - c), v[2] * c + cr[2] * s + k[2] * d * (1 - c)]; };
+  const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16); const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255; const k = v => Math.max(0, Math.min(255, Math.round(v * f))); return `rgb(${k(r)},${k(g)},${k(b)})`; };
+
+  // ---------- adaptador: cubo NxN ----------
+  function cubeAdapter(N) {
+    const C = PUZ.cube(N), M = N - 1;
+    const key = (p, n) => p.join(',') + '|' + n.join(',');
+    const IDX = {}; C.ST.forEach(([p, n], i) => { IDX[key(p, n)] = i; });
+    const cubies = []; const cs = []; for (let v = -M; v <= M; v += 2) cs.push(v);
+    for (const x of cs) for (const y of cs) for (const z of cs) cubies.push([x, y, z]);
+    const DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+    const DEF = { R: [0, -1], L: [0, 1], U: [1, -1], D: [1, 1], F: [2, -1], B: [2, 1] };
+    const moveInfo = tok => {
+      const m = /^(\d*)([URFDLBMESxyzrlfudb])(w?)(2'|2|'|)$/.exec(tok); if (!m) return null;
+      let f = m[2]; if ('rlfudb'.includes(f)) f = f.toUpperCase();
+      const turns = m[4] === "'" ? -1 : m[4].startsWith('2') ? 2 : 1;
+      let axis, q;
+      if ('xyz'.includes(f)) { axis = 'xyz'.indexOf(f); q = -1; } else if (f === 'M') { axis = 0; q = 1; } else if (f === 'E') { axis = 1; q = 1; } else if (f === 'S') { axis = 2; q = -1; } else { [axis, q] = DEF[f]; }
+      const d = C.perm(tok);
+      const moving = new Set(); C.ST.forEach(([p], i) => { if (d[i] !== i) moving.add(p.join(',')); });
+      if ('xyz'.includes(f)) cubies.forEach(c => moving.add(c.join(',')));
+      else { // incluir peças da camada que não mudam (centro), pela posição no eixo
+        const vals = new Set([...moving].map(s => +s.split(',')[axis])); cubies.forEach(c => { if (vals.has(c[axis])) moving.add(c.join(',')); });
+      }
+      return { axis, ang: q * turns * Math.PI / 2, moving };
+    };
+    function polys(state, anim) { // devolve polígonos 3D (antes da câmera)
+      const out = [];
+      const inMove = c => anim && anim.moving.has(c.join(','));
+      const has = p => p.every(v => Math.abs(v) <= M);
+      for (const c of cubies) {
+        const mv = inMove(c);
+        for (const n of DIRS) {
+          const nb = [c[0] + 2 * n[0], c[1] + 2 * n[1], c[2] + 2 * n[2]];
+          const exposed = !has(nb) || (anim && inMove(nb) !== mv);
+          if (!exposed) continue;
+          const si = IDX[key(c, n)];
+          const col = si !== undefined ? state[si] : null;
+          // quadrado da face
+          const a = n[0] ? 1 : 0, u = n[0] ? [0, 1, 0] : [1, 0, 0], w = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
+          const P = (s, t, o = 1) => [c[0] + n[0] * o + u[0] * s + w[0] * t, c[1] + n[1] * o + u[1] * s + w[1] * t, c[2] + n[2] * o + u[2] * s + w[2] * t];
+          const face = [P(1, 1), P(-1, 1), P(-1, -1), P(1, -1)];
+          const k = 0.86;
+          const stk = col ? [P(k, k, 1.01), P(-k, k, 1.01), P(-k, -k, 1.01), P(k, -k, 1.01)] : null;
+          out.push({ pts: face, n, col, stk, mv, c });
+        }
+      }
+      return out;
+    }
+    return { kind: 'cube', N, C, solved: () => C.solved(), apply: (s, toks) => C.apply(s, toks), moveInfo, polys, scale: 1 / N, colorOf: c => COLORS[c] };
+  }
+
+  // ---------- adaptador: geo (pyraminx, skewb, megaminx) ----------
+  function geoAdapter(P, colorMap) {
+    const moveInfo = tok => { const m = P.moves[tok]; if (!m) return null; return { axisV: m.axis, ang: m.ang, sel: new Set(m.sel) }; };
+    function polys(state, anim) {
+      const out = [];
+      P.stickers.forEach((s, i) => {
+        const mv = !!(anim && anim.sel.has(i));
+        const c = s.c; const k = 0.84;
+        const stk = s.poly.map(p => [c[0] + (p[0] - c[0]) * k + s.n[0] * 0.01, c[1] + (p[1] - c[1]) * k + s.n[1] * 0.01, c[2] + (p[2] - c[2]) * k + s.n[2] * 0.01]);
+        out.push({ pts: s.poly, n: s.n, col: state[i], stk, mv });
+      });
+      return out;
+    }
+    let r = 0; P.stickers.forEach(s => s.poly.forEach(p => { r = Math.max(r, Math.hypot(...p)); }));
+    return { kind: 'geo', P, solved: () => P.solved(), apply: (s, toks) => P.apply(s, toks), moveInfo, polys, scale: 1 / r * 1.0, colorOf: c => colorMap[c] };
+  }
+
+  // ---------- visualizador ----------
+  function Viewer(canvas, adapter, opts = {}) {
+    const ctx = canvas.getContext('2d');
+    let state = adapter.solved(), anim = null, yaw = opts.yaw ?? -0.62, pitch = opts.pitch ?? 0.5;
+    const baseRot = opts.baseRot || null; // função v -> v (orientação base do modelo)
+    let raf = 0, dirty = true;
+    const fit = () => { const dpr = Math.min(2, window.devicePixelRatio || 1); const w = canvas.clientWidth || 300, h = canvas.clientHeight || 300; if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); } return { w: canvas.width, h: canvas.height }; };
+    const cam = v => { let p = baseRot ? baseRot(v) : v; p = rotV(p, 1, yaw); p = rotV(p, 0, pitch); return p; };
+    function draw() {
+      dirty = false;
+      const { w, h } = fit();
+      ctx.clearRect(0, 0, w, h);
+      const ps = adapter.polys(state, anim);
+      const S = Math.min(w, h) * (adapter.kind === 'cube' ? 0.205 : 0.3) * adapter.scale, D = 7 / adapter.scale;
+      const tf = (v, mv) => {
+        let p = v;
+        if (mv && anim) p = anim.axisV ? rodr(p, anim.axisV, anim.ang * anim.t) : rotV(p, anim.axis, anim.ang * anim.t);
+        return cam(p);
+      };
+      const items = [];
+      for (const q of ps) {
+        const n = tf(q.n, q.mv);
+        if (n[2] <= 0.02) continue;
+        const pts = q.pts.map(v => tf(v, q.mv));
+        const z = pts.reduce((a, p) => a + p[2], 0) / pts.length;
+        items.push({ q, pts, n, z, stk: q.stk ? q.stk.map(v => tf(v, q.mv)) : null });
+      }
+      items.sort((a, b) => a.z - b.z);
+      const proj = p => { const k = D / (D - p[2]); return [w / 2 + p[0] * S * k, h / 2 - p[1] * S * k]; };
+      const poly = (pts, fill) => { ctx.beginPath(); pts.forEach((p, i) => { const [x, y] = proj(p); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
+      ctx.lineJoin = 'round';
+      for (const it of items) {
+        const light = 0.72 + 0.28 * it.n[2];
+        if (adapter.kind === 'cube') {
+          poly(it.pts, '#0b0d11');
+          if (it.stk) poly(it.stk, shade(adapter.colorOf(it.q.col) || '#888', light));
+        } else {
+          poly(it.pts, '#0b0d11');
+          poly(it.stk, shade(adapter.colorOf(it.q.col) || '#888', light));
+        }
+      }
+    }
+    const loop = () => { raf = 0; if (dirty) draw(); };
+    const request = () => { dirty = true; if (!raf) raf = requestAnimationFrame(loop); };
+    // arrastar para girar
+    let drag = null;
+    canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, yaw, pitch }; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointermove', e => { if (!drag) return; yaw = drag.yaw + (e.clientX - drag.x) * 0.012; pitch = Math.max(-1.5, Math.min(1.5, drag.pitch + (e.clientY - drag.y) * 0.012)); request(); });
+    const end = () => { drag = null; };
+    canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(request).observe(canvas);
+    // animação de um movimento
+    const animate = (tok, ms) => new Promise(res => {
+      const info = adapter.moveInfo(tok);
+      if (!info || ms <= 0) { state = adapter.apply(state, [tok]); request(); res(); return; }
+      const t0 = performance.now(); anim = { ...info, t: 0 };
+      const step = now => {
+        const t = Math.min(1, (now - t0) / ms); anim.t = t < 1 ? (1 - Math.cos(t * Math.PI)) / 2 : 1;
+        draw();
+        if (t < 1) requestAnimationFrame(step); else { anim = null; state = adapter.apply(state, [tok]); draw(); res(); }
+      };
+      requestAnimationFrame(step);
+    });
+    request();
+    return {
+      setState(s) { state = s.slice(); anim = null; request(); }, getState: () => state.slice(), animate, redraw: request, adapter,
+      setView(y, p) { yaw = y; pitch = p; request(); },
+    };
+  }
+
+  // ---------- reprodutor de algoritmos ----------
+  const inverseTok = t => t.endsWith("2'") ? t.slice(0, -1) : t.endsWith('2') ? t : t.endsWith("'") ? t.slice(0, -1) : t + "'";
+  function Player(viewer, opts = {}) {
+    let toks = [], pos = 0, start = viewer.getState(), playing = false, busy = false, speed = opts.speed || 1;
+    const listeners = [];
+    const emit = () => listeners.forEach(f => f({ pos, total: toks.length, playing }));
+    const dur = t => (t.includes('2') ? 1.35 : 1) * 380 / speed;
+    async function fwd() { if (busy || pos >= toks.length) return false; busy = true; await viewer.animate(toks[pos], dur(toks[pos])); pos++; busy = false; emit(); return true; }
+    async function back() { if (busy || pos <= 0) return false; busy = true; pos--; await viewer.animate(inverseTok(toks[pos]), dur(toks[pos])); busy = false; emit(); return true; }
+    async function play() { if (playing) return; playing = true; emit(); if (pos >= toks.length) reset(); while (playing && pos < toks.length) { await fwd(); if (playing) await new Promise(r => setTimeout(r, 70 / speed)); } playing = false; emit(); }
+    function pause() { playing = false; emit(); }
+    function reset() { playing = false; pos = 0; viewer.setState(start); emit(); }
+    function load(startState, tokens) { playing = false; start = startState.slice(); toks = tokens.slice(); pos = 0; viewer.setState(start); emit(); }
+    async function jump(i) { // ir direto (sem animação) para a posição i
+      playing = false; let s = start; for (let k = 0; k < i; k++) s = viewer.adapter.apply(s, [toks[k]]); pos = i; viewer.setState(s); emit(); }
+    return { fwd, back, play, pause, reset, load, jump, on: f => listeners.push(f), get pos() { return pos; }, get total() { return toks.length; }, get playing() { return playing; }, set speed(v) { speed = v; }, get speed() { return speed; } };
+  }
+
+  return { cubeAdapter, geoAdapter, Viewer, Player, inverseTok, COLORS };
+})();
+if (typeof module !== 'undefined') module.exports = R3D;
+
+</script>
+<script>
+// Diagramas em SVG gerados a partir dos modelos (casos dos manuais).
+const DIAG = (() => {
+  const COL = { U: '#ffffff', D: '#ffd500', F: '#00a651', B: '#1e5bd8', R: '#d81b2a', L: '#ff7a00', X: '#3b404b', K: '#5d6370' };
+  const f2 = v => (+v).toFixed(2);
+  const pts = a => a.map(p => f2(p[0]) + ',' + f2(p[1])).join(' ');
+  const svg = (vb, body, cls = 'dg') => `<svg class="${cls}" viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+  const inv = a => a.split(' ').filter(Boolean).reverse().map(t => t.endsWith("2'") ? t.slice(0, -1) : t.endsWith('2') ? t : t.endsWith("'") ? t.slice(0, -1) : t + "'");
+
+  // ---------- vista de cima (OLL/PLL e paridades de cubos grandes) ----------
+  // st: estado de adesivos do cubo N; mode 'oll' (amarelo x cinza) ou 'full'
+  function topView(N, st, opt = {}) {
+    const C = PUZ.cube(N), net = C.net(st), top = opt.topColor || net.U[Math.floor(N * N / 2)] || 'D';
+    const g = 0.06, S = 1, side = 0.38, M = side + 0.12;
+    const col = c => opt.mode === 'oll' ? (c === top ? COL.D : COL.X) : (COL[c] || COL.X);
+    const out = [];
+    out.push(`<rect x="${-0.06}" y="${-0.06}" width="${N + 0.12}" height="${N + 0.12}" rx="0.18" fill="#0b0d11"/>`);
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) out.push(`<rect x="${f2(c + g)}" y="${f2(r + g)}" width="${1 - 2 * g}" height="${1 - 2 * g}" rx="0.12" fill="${col(net.U[r * N + c])}"/>`);
+    // tiras laterais: linha de cima de F (embaixo), B (em cima, invertida), L (esquerda), R (direita)
+    for (let k = 0; k < N; k++) {
+      const fF = net.F[k], fB = net.B[k], fL = net.L[k], fR = net.R[k];
+      out.push(`<rect x="${f2(k + g)}" y="${f2(N + 0.12)}" width="${1 - 2 * g}" height="${side}" rx="0.08" fill="${col(fF)}"/>`);
+      out.push(`<rect x="${f2(N - 1 - k + g)}" y="${f2(-0.12 - side)}" width="${1 - 2 * g}" height="${side}" rx="0.08" fill="${col(fB)}"/>`);
+      out.push(`<rect x="${f2(-0.12 - side)}" y="${f2(k + g)}" width="${side}" height="${1 - 2 * g}" rx="0.08" fill="${col(fL)}"/>`);
+      out.push(`<rect x="${f2(N + 0.12)}" y="${f2(N - 1 - k + g)}" width="${side}" height="${1 - 2 * g}" rx="0.08" fill="${col(fR)}"/>`);
+    }
+    if (opt.arrows) out.push(...opt.arrows);
+    return svg(`${-M - 0.05} ${-M - 0.05} ${N + 2 * M + 0.1} ${N + 2 * M + 0.1}`, out.join(''));
+  }
+  // setas de PLL: onde cada peça da camada de cima precisa ir
+  function pllArrows(N, st, target, only) {
+    const C = PUZ.cube(N), M = N - 1;
+    const solvedSt = C.solved();
+    // centros das faces laterais no estado (para saber a cor de cada lado)
+    const pieces = []; // peças da camada U: posições (x,z) e cores laterais
+    const key = (p, n) => p.join(',') + '|' + n.join(',');
+    const IDX = {}; C.ST.forEach(([p, n], i) => { IDX[key(p, n)] = i; });
+    const sideNs = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
+    const cols = (s, p) => sideNs.map(n => IDX[key(p, n)]).filter(i => i !== undefined).map(i => s[i]).sort().join('');
+    const out = [];
+    const pos = []; for (let x = -M; x <= M; x += 2) for (let z = -M; z <= M; z += 2) if ((Math.abs(x) === M || Math.abs(z) === M)) pos.push([x, M, z]);
+    // referência: cores laterais do estado alvo (= estado resolvido girado para a orientação do caso)
+    for (const p of pos) {
+      const isCorner = Math.abs(p[0]) === M && Math.abs(p[2]) === M;
+      if (only === 'corners' && !isCorner) continue; if (only === 'edges' && isCorner) continue;
+      const c = cols(st, p);
+      const home = pos.find(q => cols(target, q) === c);
+      if (!home || home.join() === p.join()) continue;
+      const P = q => [(q[0] + M) / 2 + 0.5, (q[2] + M) / 2 + 0.5];
+      const [x1, y1] = P(p), [x2, y2] = P(home), dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+      const sx = x1 + ux * 0.18, sy = y1 + uy * 0.18, ex = x2 - ux * 0.26, ey = y2 - uy * 0.26;
+      out.push(`<line x1="${f2(sx)}" y1="${f2(sy)}" x2="${f2(ex)}" y2="${f2(ey)}" stroke="#111" stroke-width="0.11" stroke-linecap="round"/>`);
+      out.push(`<polygon points="${pts([[x2 - ux * 0.12, y2 - uy * 0.12], [ex - uy * 0.16, ey + ux * 0.16], [ex + uy * 0.16, ey - ux * 0.16]])}" fill="#111"/>`);
+    }
+    return out;
+  }
+
+  // ---------- cubo em perspectiva isométrica (U, F, R) ----------
+  function isoCube(N, st) {
+    const C = PUZ.cube(N), net = C.net(st), h = N / 2, cs = Math.cos(Math.PI / 6), sn = 0.5;
+    const P = (x, y, z) => [(x - z) * cs, -y + (x + z) * sn];
+    const out = [];
+    const quad = (a, b, c, d, fill, inset) => {
+      const cx = (a[0] + b[0] + c[0] + d[0]) / 4, cy = (a[1] + b[1] + c[1] + d[1]) / 4, k = inset;
+      const q = [a, b, c, d].map(p => [cx + (p[0] - cx) * k, cy + (p[1] - cy) * k]);
+      out.push(`<polygon points="${pts(q)}" fill="${fill}" stroke="${fill}" stroke-width="0.05" stroke-linejoin="round"/>`);
+    };
+    // corpo
+    quad(P(-h, h, -h), P(h, h, -h), P(h, h, h), P(-h, h, h), '#0b0d11', 1.0);
+    quad(P(-h, h, h), P(h, h, h), P(h, -h, h), P(-h, -h, h), '#0b0d11', 1.0);
+    quad(P(h, h, h), P(h, h, -h), P(h, -h, -h), P(h, -h, h), '#0b0d11', 1.0);
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      let x = -h + c, z = -h + r; quad(P(x, h, z), P(x + 1, h, z), P(x + 1, h, z + 1), P(x, h, z + 1), COL[net.U[r * N + c]] || COL.X, 0.84);
+      x = -h + c; let y = h - r; quad(P(x, y, h), P(x + 1, y, h), P(x + 1, y - 1, h), P(x, y - 1, h), shadeHex(COL[net.F[r * N + c]] || COL.X, 0.9), 0.84);
+      z = h - c; quad(P(h, y, z), P(h, y, z - 1), P(h, y - 1, z - 1), P(h, y - 1, z), shadeHex(COL[net.R[r * N + c]] || COL.X, 0.78), 0.84);
+    }
+    const W = 2 * h * cs * 2, H0 = -h - 2 * h * sn;
+    return svg(`${f2(-h * 2 * cs - 0.15)} ${f2(-h - h * 2 * sn - 0.15)} ${f2(4 * h * cs + 0.3)} ${f2(2 * h + 2 * h * 2 * sn + 0.3)}`, out.join(''));
+  }
+  function shadeHex(hex, f) { const n = parseInt(hex.slice(1), 16); const k = v => Math.max(0, Math.min(255, Math.round(v * f))); return '#' + [16, 8, 0].map(s => k((n >> s) & 255).toString(16).padStart(2, '0')).join(''); }
+
+  // máscara: deixa cinza os adesivos de peças da camada de cima que não interessam
+  function maskTop(N, st, keepSets, maskLowerToo) {
+    const C = PUZ.cube(N), M = N - 1; const s = st.slice();
+    const byPos = {}; C.ST.forEach(([p], i) => { (byPos[p.join(',')] = byPos[p.join(',')] || []).push(i); });
+    for (const [k, arr] of Object.entries(byPos)) {
+      const y = +k.split(',')[1];
+      if (y !== M && !maskLowerToo) continue;
+      const set = arr.map(i => st[i]).sort().join('');
+      if (!keepSets.includes(set)) arr.forEach(i => { s[i] = 'X'; });
+    }
+    return s;
+  }
+
+  // ---------- quebra-cabeças por adesivos (geo): vista estática ----------
+  function geoSVG(P, state, colors, view) {
+    const V = GEO.vec; const R = view.mat; // função v->v
+    const items = [];
+    P.stickers.forEach((s, i) => {
+      const n = R(s.n); if (n[2] <= 0.05) return;
+      const c = s.c, k = 0.86;
+      const poly = s.poly.map(R), st = s.poly.map(p => R([c[0] + (p[0] - c[0]) * k, c[1] + (p[1] - c[1]) * k, c[2] + (p[2] - c[2]) * k]));
+      const z = poly.reduce((a, p) => a + p[2], 0) / poly.length;
+      items.push({ poly, st, z, col: colors[state[i]] || COL.X, light: 0.75 + 0.25 * n[2] });
+    });
+    items.sort((a, b) => a.z - b.z);
+    let minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
+    const body = items.map(it => { it.poly.forEach(p => { minx = Math.min(minx, p[0]); maxx = Math.max(maxx, p[0]); miny = Math.min(miny, -p[1]); maxy = Math.max(maxy, -p[1]); });
+      return `<polygon points="${pts(it.poly.map(p => [p[0], -p[1]]))}" fill="#0b0d11" stroke="#0b0d11" stroke-width="0.03" stroke-linejoin="round"/><polygon points="${pts(it.st.map(p => [p[0], -p[1]]))}" fill="${shadeHex(it.col, it.light)}"/>`; }).join('');
+    const m = 0.08;
+    return svg(`${f2(minx - m)} ${f2(miny - m)} ${f2(maxx - minx + 2 * m)} ${f2(maxy - miny + 2 * m)}`, body);
+  }
+  const viewMat = (yaw, pitch, base) => v => { let p = base ? base(v) : v; const c = Math.cos(yaw), s = Math.sin(yaw); p = [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c]; const c2 = Math.cos(pitch), s2 = Math.sin(pitch); return [p[0], p[1] * c2 - p[2] * s2, p[1] * s2 + p[2] * c2]; };
+
+  // ---------- Skewb: planificação em cruz ----------
+  function skewbNet(P, state, colors, grayCenters) {
+    // faces na ordem do modelo: U R F D L B ; posições na cruz
+    const pos = { 0: [1, 0], 4: [0, 1], 2: [1, 1], 1: [2, 1], 5: [3, 1], 3: [1, 2] };
+    const out = [];
+    for (let f = 0; f < 6; f++) {
+      const [ox, oy] = pos[f]; const x0 = ox * 1.08, y0 = oy * 1.08;
+      out.push(`<rect x="${f2(x0)}" y="${f2(y0)}" width="1" height="1" rx="0.08" fill="#0b0d11"/>`);
+      // projetar cada adesivo da face para 2D da face, usando eixos (u, w) da vista de fora
+      const fs = P.stickers.map((s, i) => [s, i]).filter(([s]) => s.face === f);
+      const n = fs[0][0].n;
+      // eixos de tela para cada face (como numa planificação de cubo)
+      const AX = { 0: [[1, 0, 0], [0, 0, 1]], 2: [[1, 0, 0], [0, -1, 0]], 1: [[0, 0, -1], [0, -1, 0]], 5: [[-1, 0, 0], [0, -1, 0]], 4: [[0, 0, 1], [0, -1, 0]], 3: [[1, 0, 0], [0, 0, -1]] }[f];
+      const to2 = p => [x0 + 0.5 + 0.5 * (p[0] * AX[0][0] + p[1] * AX[0][1] + p[2] * AX[0][2]), y0 + 0.5 + 0.5 * (p[0] * AX[1][0] + p[1] * AX[1][1] + p[2] * AX[1][2])];
+      for (const [s, i] of fs) {
+        const c2 = to2(s.c), q = s.poly.map(to2).map(p => [c2[0] + (p[0] - c2[0]) * 0.84, c2[1] + (p[1] - c2[1]) * 0.84]);
+        const isCtr = s.poly.length === 4 && i % 5 === 0;
+        out.push(`<polygon points="${pts(q)}" fill="${grayCenters && isCtr ? COL.X : (colors[state[i]] || COL.X)}" stroke-linejoin="round"/>`);
+      }
+    }
+    return svg(`-0.06 -0.06 ${f2(4 * 1.08 + 0.04)} ${f2(3 * 1.08 + 0.04)}`, out.join(''));
+  }
+
+  // ---------- Square-1: camadas de cima e de baixo ----------
+  const SQCOL = { W: '#ffffff', Y: '#ffd500', G: '#00a651', R: '#d81b2a', B: '#1e5bd8', O: '#ff7a00' };
+  function sq1Layer(L, isTop, cx, cy, R, shapeOnly) {
+    const out = [];
+    // fatia s ocupa [30s, 30s+30] graus a partir da frente, sentido horário visto de cima; +15° para alinhar as faces
+    const ang = s => (s * 30 + 15) * Math.PI / 180;
+    const P = (a, r) => { let x = -Math.sin(a) * r, y = Math.cos(a) * r; if (!isTop) x = -x; return [cx + x, cy + y]; };
+    const S = (q, k) => [cx + (q[0] - cx) * k, cy + (q[1] - cy) * k];
+    const rE = R / Math.cos(Math.PI / 12), rC = R * Math.SQRT2;
+    const shrink = (poly, k) => { const c = poly.reduce((a, q) => [a[0] + q[0] / poly.length, a[1] + q[1] / poly.length], [0, 0]); return poly.map(q => [c[0] + (q[0] - c[0]) * k, c[1] + (q[1] - c[1]) * k]); };
+    for (let s = 0; s < 12; s++) {
+      const p = L[s], isC = SQ1.isCorner(p);
+      if (isC && L[(s + 11) % 12] === p) continue; // segunda metade do canto
+      const a0 = ang(s), a1 = a0 + (isC ? 2 : 1) * Math.PI / 6, am = (a0 + a1) / 2;
+      const top = shapeOnly ? '#cfd4db' : (p < 8 ? SQCOL.W : SQCOL.Y);
+      const sides = SQ1.SIDE[p].map(c => shapeOnly ? '#8a919c' : SQCOL[c]);
+      const v0 = P(a0, rE), v1 = P(a1, rE), tip = P(am, rC), c0 = [cx, cy];
+      const body = isC ? [c0, v0, tip, v1] : [c0, v0, v1];
+      out.push(`<polygon points="${pts(body.map(q => S(q, 1.0)))}" fill="#0b0d11" stroke="#0b0d11" stroke-width="${R * 0.03}" stroke-linejoin="round"/>`);
+      out.push(`<polygon points="${pts(shrink(body, 0.84))}" fill="${top}"/>`);
+      // faixas laterais (cor das laterais da peça), por fora
+      const band = (q0, q1, col) => out.push(`<polygon points="${pts([S(q0, 1.04), S(q1, 1.04), S(q1, 1.17), S(q0, 1.17)])}" fill="${col}" stroke="#0b0d11" stroke-width="${R * 0.025}" stroke-linejoin="round"/>`);
+      if (isC) { band(v0, tip, isTop ? sides[0] : sides[1]); band(tip, v1, isTop ? sides[1] : sides[0]); } else band(v0, v1, sides[0]);
+    }
+    const l1 = P(0, R * 1.6), l2 = P(Math.PI, R * 1.6);
+    out.push(`<line x1="${f2(l1[0])}" y1="${f2(l1[1])}" x2="${f2(l2[0])}" y2="${f2(l2[1])}" stroke="#e5484d" stroke-width="${R * 0.04}" stroke-dasharray="${R * 0.1} ${R * 0.07}"/>`);
+    return out.join('');
+  }
+  function sq1SVG(st, opts = {}) {
+    const R = 1, body = sq1Layer(st.top, true, 1.75, 1.75, R, opts.shapeOnly) + sq1Layer(st.bot, false, 5.35, 1.75, R, opts.shapeOnly)
+      + `<text x="1.75" y="3.78" text-anchor="middle" font-size="0.36" fill="currentColor">cima</text><text x="5.35" y="3.78" text-anchor="middle" font-size="0.36" fill="currentColor">baixo</text>`
+      + (st.mid ? `<text x="3.55" y="0.32" text-anchor="middle" font-size="0.3" fill="#e5484d">meio desalinhado</text>` : '');
+    return svg('0 0 7.1 4', body);
+  }
+
+  // ---------- Clock: pinos e mostradores ----------
+  function clockSVG(opts) { // opts: {up:['UL',..], wheel:'UL', dials:[9 números] (frente), mark:[índices destacados]}
+    const out = [`<rect x="0" y="0" width="3.4" height="3.4" rx="0.55" fill="#2b3a55"/>`];
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+      const x = 0.55 + c * 1.15, y = 0.55 + r * 1.15, i = r * 3 + c, v = opts.dials ? opts.dials[i] : 0;
+      const hl = opts.mark && opts.mark.includes(i), ref = opts.ref === i;
+      out.push(`<circle cx="${x}" cy="${y}" r="0.42" fill="${hl ? '#ffe08a' : '#f4f6fa'}" stroke="${ref ? '#1fa64a' : '#0b0d11'}" stroke-width="${ref ? 0.12 : 0.04}"/>`);
+      const a = (v % 12) * Math.PI / 6;
+      out.push(`<line x1="${x}" y1="${y}" x2="${f2(x + Math.sin(a) * 0.32)}" y2="${f2(y - Math.cos(a) * 0.32)}" stroke="#0b0d11" stroke-width="0.07" stroke-linecap="round"/>`);
+    }
+    const PIN = { UL: [1.125, 1.125], UR: [2.275, 1.125], DL: [1.125, 2.275], DR: [2.275, 2.275] };
+    for (const [k, [x, y]] of Object.entries(PIN)) { const up = (opts.up || []).includes(k); out.push(`<circle cx="${x}" cy="${y}" r="0.12" fill="${up ? '#ffd500' : '#2b3a55'}" stroke="${up ? '#0b0d11' : '#9fb0cf'}" stroke-width="0.04"/>`); }
+    if (opts.wheel) { const W = { UL: [0.12, 0.12], UR: [3.28, 0.12], DL: [0.12, 3.28], DR: [3.28, 3.28] }[opts.wheel]; out.push(`<circle cx="${W[0]}" cy="${W[1]}" r="0.24" fill="#e5484d" stroke="#fff" stroke-width="0.04"/>`); }
+    return svg('-0.2 -0.2 3.8 3.8', out.join(''));
+  }
+
+  return { COL, topView, pllArrows, isoCube, maskTop, geoSVG, viewMat, skewbNet, sq1SVG, clockSVG, inv, shadeHex };
+})();
+if (typeof module !== 'undefined') module.exports = DIAG;
+
+</script>
+<script>
+// Resolvedor "método iniciante" (3x3 e 2x2) sobre o modelo de adesivos do cubo 3x3 (PUZ.cube(3)).
+// Cores = letra da face no estado resolvido na orientação WCA (U branco, F verde, R vermelho, L laranja, B azul, D amarelo).
+const BEGIN = (() => {
+  const C = (typeof PUZ !== 'undefined' ? PUZ : require('./puzzles.js')).cube(3);
+  const key = (p, n) => p.join(',') + '|' + n.join(',');
+  const IDX = {}; C.ST.forEach(([p, n], i) => { IDX[key(p, n)] = i; });
+  const N = { U: [0, 1, 0], D: [0, -1, 0], F: [0, 0, 1], B: [0, 0, -1], R: [1, 0, 0], L: [-1, 0, 0] };
+  const add = (...v) => v.reduce((a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]);
+  const sc = (v, k) => v.map(x => x * k);
+  const at = (st, pos, f) => st[IDX[key(pos, N[f])]];
+  const ctr = (st, f) => at(st, sc(N[f], 2), f);
+  const edgeCols = (st, f1, f2) => { const p = sc(add(N[f1], N[f2]), 2); return [at(st, p, f1), at(st, p, f2)]; };
+  const cornerCols = (st, f1, f2, f3) => { const p = sc(add(N[f1], N[f2], N[f3]), 2); return [at(st, p, f1), at(st, p, f2), at(st, p, f3)]; };
+  const SIDES = ['F', 'R', 'B', 'L'];
+  const applyStr = (st, s) => C.apply(st, s.split(' ').filter(Boolean));
+
+  // ---------- simplificação de movimentos ----------
+  const simplify = toks => {
+    const out = [];
+    const base = t => t.replace(/2'|2|'/, ''), amt = t => t.endsWith("2'") || t.endsWith('2') ? 2 : t.endsWith("'") ? 3 : 1;
+    const mk = (b, a) => a === 0 ? null : b + ['', '', '2', "'"][a];
+    for (const t of toks) {
+      if (out.length && base(out[out.length - 1]) === base(t)) {
+        const prev = out.pop(); const s = (amt(prev) + amt(t)) % 4; const m = mk(base(t), s); if (m) out.push(m);
+      } else out.push(t);
+    }
+    return out;
+  };
+
+  // ---------- tabela da cruz (4 arestas brancas, branco embaixo) ----------
+  const EDGE_ST = []; // índices dos 24 adesivos de aresta
+  C.ST.forEach(([p], i) => { if (p.filter(v => v === 0).length === 1) EDGE_ST.push(i); });
+  const EPOS = {}; EDGE_ST.forEach((s, k) => { EPOS[s] = k; });
+  const FM = []; for (const f of 'URFDLB') for (const s of ['', '2', "'"]) FM.push(f + s);
+  let CROSS = null;
+  const initCross = () => {
+    if (CROSS) return CROSS;
+    const mt = new Uint8Array(24 * 18);
+    FM.forEach((m, mi) => { const d = C.perm(m); EDGE_ST.forEach((s, k) => { mt[k * 18 + mi] = EPOS[d[s]]; }); });
+    // alvo: aresta branca com a cor X fica em D, abaixo do centro X (no referencial com branco embaixo, centros fixos)
+    const tgt = ['F', 'R', 'B', 'L'].map(f => EPOS[IDX[key(sc(add(N.D, N[f]), 2), N.D)]]);
+    const enc = (a, b, c, d) => ((a * 24 + b) * 24 + c) * 24 + d;
+    const dist = new Uint8Array(24 ** 4).fill(255);
+    const q = new Uint32Array(24 ** 4); let h = 0, t = 0;
+    const s0 = enc(...tgt); dist[s0] = 0; q[t++] = s0;
+    while (h < t) {
+      const s = q[h++]; const a = (s / 13824) | 0, b = ((s / 576) | 0) % 24, c = ((s / 24) | 0) % 24, d = s % 24;
+      for (let m = 0; m < 18; m++) {
+        const n = enc(mt[a * 18 + m], mt[b * 18 + m], mt[c * 18 + m], mt[d * 18 + m]);
+        if (dist[n] === 255) { dist[n] = dist[s] + 1; q[t++] = n; }
+      }
+    }
+    return (CROSS = { mt, dist, enc });
+  };
+
+  // ---------- etapas ----------
+  function solve333(st0) {
+    // st0: estado de adesivos na orientação WCA (branco em cima, verde na frente)
+    let st = st0.slice();
+    const stages = [];
+    let cur = null;
+    const begin = (id, title, text) => { cur = { id, title, text, moves: [] }; stages.push(cur); };
+    const mv = s => { const toks = s.split(' ').filter(Boolean); st = C.apply(st, toks); cur.moves.push(...toks); };
+    const W = 'U', Y = 'D'; // cores: branco e amarelo
+    begin('virar', 'Segure o cubo', 'Vire o cubo de cabeça para baixo (z2): o centro branco fica embaixo e o verde continua na frente.');
+    mv('z2');
+    // 1. cruz
+    begin('cruz', 'Cruz branca', 'Monte a cruz branca embaixo: as quatro arestas brancas, cada uma alinhada com o centro da sua cor.');
+    {
+      const T = initCross();
+      const sideFace = col => SIDES.find(f => ctr(st, f) === col);
+      const order = ['F', 'R', 'B', 'L'].map(f => ctr(st, f));
+      const pos = () => order.map(col => { // posição (0..23) do adesivo branco da aresta branco+col
+        for (const s of EDGE_ST) { if (st[s] !== W) continue; const [p, n] = C.ST[s]; const other = C.ST.findIndex(([p2, n2], j) => j !== s && p2.join() === p.join()); if (st[other] === col) return EPOS[s]; }
+        throw new Error('aresta não encontrada');
+      });
+      let s = T.enc(...pos());
+      let guard = 0;
+      while (T.dist[s] > 0 && guard++ < 20) {
+        const a = (s / 13824) | 0, b = ((s / 576) | 0) % 24, c = ((s / 24) | 0) % 24, d = s % 24;
+        for (let m = 0; m < 18; m++) { const n = T.enc(T.mt[a * 18 + m], T.mt[b * 18 + m], T.mt[c * 18 + m], T.mt[d * 18 + m]); if (T.dist[n] < T.dist[s]) { mv(FM[m]); s = n; break; } }
+      }
+    }
+    // 2. cantos brancos
+    begin('cantos', 'Cantos brancos', 'Coloque cada canto branco: gire o cubo (y) até o espaço vazio ficar na frente à direita, leve o canto para cima dele com U e repita R U R\' U\' até ele encaixar.');
+    {
+      const cornerOK = () => { const c = cornerCols(st, 'D', 'F', 'R'); return c[0] === W && c[1] === ctr(st, 'F') && c[2] === ctr(st, 'R'); };
+      const findCorner = cols => { // devolve [faces] da posição onde está o canto com essas cores
+        for (const ud of ['U', 'D']) for (const [a, b] of [['F', 'R'], ['R', 'B'], ['B', 'L'], ['L', 'F']]) {
+          const c = cornerCols(st, ud, a, b); if (cols.every(x => c.includes(x))) return [ud, a, b];
+        }
+      };
+      for (let i = 0; i < 4; i++) {
+        if (!cornerOK()) {
+          const cols = [W, ctr(st, 'F'), ctr(st, 'R')];
+          let [ud, a] = findCorner(cols);
+          if (ud === 'D') { // tirar de baixo: girar até ficar em FR, R U R' U', voltar
+            const k = ['F', 'R', 'B', 'L'].indexOf(a); // a posição (a, prox) -> quantos y para trazer a FR
+            const ys = ['', 'y', 'y2', "y'"][k];
+            if (ys) mv(ys); mv("R U R' U'"); if (ys) mv({ y: "y'", y2: 'y2', "y'": 'y' }[ys]);
+            [ud, a] = findCorner(cols);
+          }
+          // em cima: levar para UFR
+          const k = ['F', 'R', 'B', 'L'].indexOf(a);
+          const us = ['', 'U', 'U2', "U'"][k];
+          if (us) mv(us);
+          let g = 0; while (!cornerOK() && g++ < 6) mv("R U R' U'");
+        }
+        mv('y');
+      }
+    }
+    // 3. segunda camada
+    begin('meio', 'Segunda camada', 'Encaixe as arestas do meio: alinhe a aresta com o centro da frente e use o algoritmo para a direita ou para a esquerda.');
+    {
+      const RIGHT = "U R U' R' U' F' U F", LEFT = "U' L' U L U F U' F'";
+      const slotOK = (a, b) => { const c = edgeCols(st, a, b); return c[0] === ctr(st, a) && c[1] === ctr(st, b); };
+      const allOK = () => [['F', 'R'], ['R', 'B'], ['B', 'L'], ['L', 'F']].every(([a, b]) => slotOK(a, b));
+      let g = 0;
+      while (!allOK() && g++ < 12) {
+        // aresta em U sem amarelo
+        let done = false;
+        for (let k = 0; k < 4 && !done; k++) {
+          for (let m = 0; m < 4 && !done; m++) {
+            const t = C.apply(st, [...(k ? [['y', 'y2', "y'"][k - 1]] : []), ...(m ? [['U', 'U2', "U'"][m - 1]] : [])]);
+            const ec = (() => { const p = sc(add(N.U, N.F), 2); return [t[IDX[key(p, N.U)]], t[IDX[key(p, N.F)]]]; })();
+            const cF = t[IDX[key(sc(N.F, 2), N.F)]], cR = t[IDX[key(sc(N.R, 2), N.R)]], cL = t[IDX[key(sc(N.L, 2), N.L)]];
+            if (ec.includes(Y) || ec[1] !== cF) continue;
+            if (ec[0] !== cR && ec[0] !== cL) continue;
+            if (k) mv(['y', 'y2', "y'"][k - 1]); if (m) mv(['U', 'U2', "U'"][m - 1]);
+            mv(ec[0] === cR ? RIGHT : LEFT); done = true;
+          }
+        }
+        if (!done) { // tirar uma aresta errada do meio
+          for (let k = 0; k < 4; k++) { const t = k ? C.apply(st, [['y', 'y2', "y'"][k - 1]]) : st; const c = (() => { const p = sc(add(N.F, N.R), 2); return [t[IDX[key(p, N.F)]], t[IDX[key(p, N.R)]]]; })();
+            const cF = t[IDX[key(sc(N.F, 2), N.F)]], cR = t[IDX[key(sc(N.R, 2), N.R)]];
+            if (!(c[0] === cF && c[1] === cR)) { if (k) mv(['y', 'y2', "y'"][k - 1]); mv(RIGHT); break; } }
+        }
+      }
+    }
+    // 4. cruz amarela
+    begin('cruzAm', 'Cruz amarela', 'Faça a cruz amarela em cima com F R U R\' U\' F\' (ponto, L e linha).');
+    {
+      const up = f => edgeCols(st, 'U', f)[0] === Y;
+      const ALG = "F R U R' U' F'";
+      let g = 0;
+      while (!SIDES.every(up) && g++ < 6) {
+        const n = SIDES.filter(up).length;
+        if (n === 0) { mv(ALG); continue; }
+        // L: amarelo em B e L ; linha: em L e R
+        let ok = false;
+        for (let m = 0; m < 4 && !ok; m++) {
+          const t = m ? C.apply(st, [['U', 'U2', "U'"][m - 1]]) : st;
+          const u = f => t[IDX[key(sc(add(N.U, N[f]), 2), N.U)]] === Y;
+          if ((u('B') && u('L') && !u('F') && !u('R')) || (u('L') && u('R') && !u('F') && !u('B'))) { if (m) mv(['U', 'U2', "U'"][m - 1]); mv(ALG); ok = true; }
+        }
+        if (!ok) mv(ALG);
+      }
+    }
+    // 5. arestas amarelas no lugar
+    begin('arestasAm', 'Arestas amarelas', 'Alinhe as arestas amarelas com os centros: com duas certas vizinhas atrás e à direita, faça R U R\' U R U2 R\' U.');
+    {
+      const ALG = "R U R' U R U2 R' U";
+      const match = (t, f) => t[IDX[key(sc(add(N.U, N[f]), 2), N[f])]] === t[IDX[key(sc(N[f], 2), N[f])]];
+      let g = 0;
+      for (;;) {
+        if (g++ > 8) break;
+        let best = -1, bm = 0;
+        for (let m = 0; m < 4; m++) { const t = m ? C.apply(st, [['U', 'U2', "U'"][m - 1]]) : st; const c = SIDES.filter(f => match(t, f)).length; if (c > best) { best = c; bm = m; } }
+        if (bm) mv(['U', 'U2', "U'"][bm - 1]);
+        if (best === 4) break;
+        const ms = SIDES.filter(f => match(st, f));
+        if (ms.length === 2 && SIDES.indexOf(ms[1]) - SIDES.indexOf(ms[0]) !== 2) {
+          // girar o cubo para as certas ficarem atrás e à direita
+          for (let k = 0; k < 4; k++) { const t = k ? C.apply(st, [['y', 'y2', "y'"][k - 1]]) : st; if (match(t, 'B') && match(t, 'R')) { if (k) mv(['y', 'y2', "y'"][k - 1]); break; } }
+          mv(ALG);
+        } else mv(ALG);
+      }
+    }
+    // 6. cantos amarelos no lugar
+    begin('cantosPos', 'Posicionar cantos amarelos', 'Ache um canto que já está no lugar certo (mesmo girado), segure-o na frente à direita e faça U R U\' L\' U R\' U\' L até os quatro estarem no lugar.');
+    {
+      const ALG = "U R U' L' U R' U' L";
+      const inPlace = (t, a, b) => { const c = [t[IDX[key(sc(add(N.U, N[a], N[b]), 2), N.U)]], t[IDX[key(sc(add(N.U, N[a], N[b]), 2), N[a])]], t[IDX[key(sc(add(N.U, N[a], N[b]), 2), N[b])]]];
+        const need = [Y, t[IDX[key(sc(N[a], 2), N[a])]], t[IDX[key(sc(N[b], 2), N[b])]]]; return need.every(x => c.includes(x)); };
+      const PAIRS = [['F', 'R'], ['R', 'B'], ['B', 'L'], ['L', 'F']];
+      let g = 0;
+      while (!PAIRS.every(([a, b]) => inPlace(st, a, b)) && g++ < 8) {
+        let k0 = -1;
+        for (let k = 0; k < 4; k++) { const t = k ? C.apply(st, [['y', 'y2', "y'"][k - 1]]) : st; if (inPlace(t, 'F', 'R')) { k0 = k; break; } }
+        if (k0 > 0) mv(['y', 'y2', "y'"][k0 - 1]);
+        mv(ALG);
+      }
+    }
+    // 7. orientar cantos
+    begin('cantosOr', 'Orientar cantos amarelos', 'Com o amarelo em cima, repita R\' D\' R D no canto da frente à direita até o amarelo ficar para cima; depois gire só a face de cima (U) para trazer o próximo canto. No fim, alinhe a camada de cima.');
+    {
+      const ok = () => cornerCols(st, 'U', 'F', 'R')[0] === Y;
+      const allUp = () => [['F', 'R'], ['R', 'B'], ['B', 'L'], ['L', 'F']].every(([a, b]) => cornerCols(st, 'U', a, b)[0] === Y);
+      let g = 0;
+      while (!allUp() && g++ < 12) { if (ok()) mv('U'); else { mv("R' D' R D R' D' R D"); } }
+      for (let m = 0; m < 4; m++) { if (edgeCols(st, 'U', 'F')[1] === ctr(st, 'F')) break; mv('U'); }
+    }
+    for (const s of stages) s.moves = simplify(s.moves);
+    return { stages: stages.filter(s => s.moves.length), final: st };
+  }
+
+  // ---------- 2x2 (cantos do 3x3, com centros virtuais) ----------
+  // estado 2x2 dado como estado de adesivos do 3x3 (só os cantos importam).
+  const ROTS = (() => { const out = []; const seen = new Set(); const base = ['', 'x', 'x2', "x'", 'z', "z'"]; for (const b of base) for (const y of ['', 'y', 'y2', "y'"]) { const s = [b, y].filter(Boolean).join(' '); const t = C.apply(C.solved(), s.split(' ').filter(Boolean)).join(''); if (!seen.has(t)) { seen.add(t); out.push(s); } } return out; })();
+  function solve222(st0) {
+    // escolher a rotação que leva o canto branco-azul-vermelho... (canto DBL no referencial com branco embaixo) para DBL com branco embaixo
+    // referência: após z2 a partir da orientação WCA, DBL tem cores {U(branco), B(azul), R(vermelho)}
+    let st = st0.slice();
+    const stages = []; let cur = null;
+    const begin = (id, title, text) => { cur = { id, title, text, moves: [] }; stages.push(cur); };
+    const mv = s => { const toks = s.split(' ').filter(Boolean); st = C.apply(st, toks); cur.moves.push(...toks); };
+    begin('virar', 'Segure o cubo', 'Segure o cubo com o canto branco-azul-vermelho embaixo, atrás, à esquerda (branco para baixo). Esse canto é a referência: ele não sai do lugar.');
+    let rot = null;
+    for (const r of ROTS) { const t = C.apply(st, r.split(' ').filter(Boolean)); const c = cornerCols(t, 'D', 'B', 'L'); if (c[0] === 'U' && c[1] === 'B' && c[2] === 'R') { rot = r; break; } }
+    if (rot === null) throw new Error('canto de referência não encontrado');
+    if (rot) mv(rot);
+    // centros virtuais: no referencial com branco embaixo: U amarelo(D), F verde(F), R laranja(L), L vermelho(R), B azul(B)
+    const VC = { U: 'D', D: 'U', F: 'F', R: 'L', L: 'R', B: 'B' };
+    const vrot = { // como os centros virtuais mudam com y
+      y: c => ({ U: c.U, D: c.D, F: c.R, R: c.B, B: c.L, L: c.F }), "y'": c => ({ U: c.U, D: c.D, F: c.L, L: c.B, B: c.R, R: c.F }), y2: c => ({ U: c.U, D: c.D, F: c.B, B: c.F, R: c.L, L: c.R }) };
+    let vc = { ...VC };
+    const mvv = s => { for (const t of s.split(' ').filter(Boolean)) { const b = t.replace(/2|'/g, ''); if (b === 'y') vc = vrot[t](vc); } mv(s); };
+    const W = 'U', Y = 'D';
+    begin('camada1', 'Primeira camada (branca)', 'Gire o cubo (y) até o espaço vazio ficar na frente à direita, leve o canto para cima dele com U e repita R U R\' U\' até ele encaixar.');
+    const cOK = () => { const c = cornerCols(st, 'D', 'F', 'R'); return c[0] === W && c[1] === vc.F && c[2] === vc.R; };
+    const find = cols => { for (const ud of ['U', 'D']) for (const [a, b] of [['F', 'R'], ['R', 'B'], ['B', 'L'], ['L', 'F']]) { const c = cornerCols(st, ud, a, b); if (cols.every(x => c.includes(x))) return [ud, a]; } };
+    for (let i = 0; i < 4; i++) {
+      if (!cOK()) {
+        const cols = [W, vc.F, vc.R];
+        let [ud, a] = find(cols);
+        if (ud === 'D') { const k = SIDES.indexOf(a); const ys = ['', 'y', 'y2', "y'"][k]; if (ys) mvv(ys); mv("R U R' U'"); if (ys) mvv({ y: "y'", y2: 'y2', "y'": 'y' }[ys]); [ud, a] = find(cols); }
+        const k = SIDES.indexOf(a); const us = ['', 'U', 'U2', "U'"][k]; if (us) mv(us);
+        let g = 0; while (!cOK() && g++ < 6) mv("R U R' U'");
+      }
+      mvv('y');
+    }
+    begin('orientar', 'Amarelo em cima', 'Repita o Sune (R U R\' U R U2 R\') segurando o cubo como no manual: um amarelo em cima → ele na frente à esquerda; nenhum → amarelo da esquerda na frente à esquerda; dois → amarelo da frente na frente à esquerda.');
+    {
+      const SUNE = "R U R' U R U2 R'";
+      const upY = (t, a, b) => t[IDX[key(sc(add(N.U, N[a], N[b]), 2), N.U)]] === Y;
+      const PAIRS = [['F', 'R'], ['R', 'B'], ['B', 'L'], ['L', 'F']];
+      let g = 0;
+      while (!PAIRS.every(([a, b]) => upY(st, a, b)) && g++ < 8) {
+        const n = PAIRS.filter(([a, b]) => upY(st, a, b)).length;
+        let done = false;
+        for (let m = 0; m < 4 && !done; m++) {
+          const t = m ? C.apply(st, [['U', 'U2', "U'"][m - 1]]) : st;
+          const p = sc(add(N.U, N.F, N.L), 2);
+          const ufl = { U: t[IDX[key(p, N.U)]], F: t[IDX[key(p, N.F)]], L: t[IDX[key(p, N.L)]] };
+          const ok = n === 1 ? ufl.U === Y : n === 0 ? ufl.L === Y : ufl.F === Y;
+          if (ok) { if (m) mv(['U', 'U2', "U'"][m - 1]); mv(SUNE); done = true; }
+        }
+        if (!done) mv(SUNE);
+      }
+    }
+    begin('permutar', 'Permutar a última camada', 'Procure "faróis" (dois cantos do mesmo lado com a mesma cor). Com os faróis à esquerda faça R U R\' U\' R\' F R2 U\' R\' U\' R U R\' F\'. Sem faróis, faça uma vez de qualquer lado e repita. No fim, gire U.');
+    {
+      const T = "R U R' U' R' F R2 U' R' U' R U R' F'";
+      const side = (t, f) => { const [a, b] = { F: ['L', 'R'], R: ['F', 'B'], B: ['R', 'L'], L: ['B', 'F'] }[f]; return [t[IDX[key(sc(add(N.U, N[f], N[a]), 2), N[f])]], t[IDX[key(sc(add(N.U, N[f], N[b]), 2), N[f])]]]; };
+      const lights = t => SIDES.filter(f => { const s = side(t, f); return s[0] === s[1]; });
+      let g = 0;
+      while (lights(st).length < 4 && g++ < 4) {
+        let done = false;
+        for (let m = 0; m < 4 && !done; m++) { const t = m ? C.apply(st, [['U', 'U2', "U'"][m - 1]]) : st; if (lights(t).includes('L')) { if (m) mv(['U', 'U2', "U'"][m - 1]); mv(T); done = true; } }
+        if (!done) mv(T);
+      }
+      for (let m = 0; m < 4; m++) { const c = cornerCols(st, 'U', 'F', 'R'); if (c[1] === vc.F) break; mv('U'); }
+    }
+    for (const s of stages) s.moves = simplify(s.moves);
+    return { stages: stages.filter(s => s.moves.length || s.id === 'virar'), final: st };
+  }
+
+  // ---------- conversões e validação ----------
+  // net (U,R,F,D,L,B, cada um 9 cores em ordem de leitura) -> estado de adesivos
+  const NETMAP = (() => { const ids = C.ST.map((_, i) => i); const net = C.net(ids); const m = {}; for (const f of 'URFDLB') net[f].forEach((id, k) => { m[f + k] = id; }); return m; })();
+  const fromNet = net => { const st = new Array(54); for (const f of 'URFDLB') for (let k = 0; k < 9; k++) st[NETMAP[f + k]] = net[f][k]; return st; };
+  const toNet = st => C.net(st);
+  const solvedAll = st => { const n = C.net(st); return 'URFDLB'.split('').every(f => n[f].every(c => c === n[f][0])); };
+  return { C, solve333, solve222, simplify, fromNet, toNet, solvedAll, ROTS, initCross, cornerCols, edgeCols, IDX, key, N };
+})();
+if (typeof module !== 'undefined') module.exports = BEGIN;
+
+</script>
+<script>
+const MDATA = {"F2L": [{"g": 1, "a": ["R U' R'", "U R U2 R'", "U' R' F R F'"]}, {"g": 1, "a": ["R U R'"]}, {"g": 1, "a": ["F' U F", "y' R' U R", "U' F' U2 F"]}, {"g": 1, "a": ["F' U' F", "y' R' U' R", "y L' U' L"]}, {"g": 1, "a": ["R U' R' U R U R'", "U' R2 U R' U R U2 R2", "R2 D R' U R D' R2"]}, {"g": 1, "a": ["R U' R' U' R U R'", "U R U R' U R U R'", "U' F' U F U' R U R'"]}, {"g": 1, "a": ["R U R' U' R U2 R'", "R U R' U2 R U' R'", "U' R B U B' U2 R'"]}, {"g": 1, "a": ["R U2 R' U' R U2 R'", "R U2 R' U2 R U' R'", "U2 R F U R U' R' F' R'"]}, {"g": 1, "a": ["R' U2 R2 U R2 U R", "U F' U2 F U' R U R'", "U2 R' U' R U' R' U2 R2 U R'"]}, {"g": 1, "a": ["R U' R' U F' U' F", "y' U2 R' U' R U' R' U' R", "y' U' R' U R U R' U' R"]}, {"g": 1, "a": ["y' R' U R U' R' U' R", "y' U R2 U' R U' R' U2 R2", "y L' U L U' L' U' L"]}, {"g": 1, "a": ["F' U F U2 R U R'", "U R' F R F' U R U R'", "U' R' U2 R' U R' U' R U2 R"]}, {"g": 1, "a": ["R U' R' U2 F' U' F", "U R F R U R' U' F' R'", "F' U2 L' U' L U' F"]}, {"g": 1, "a": ["R U2 R' U F' U' F", "y' U R U2 R2 U' R2 U' R'", "U F' U L' U2 L U2 F"]}, {"g": 1, "a": ["F' L' U' L U2 F", "y' U' R' U' R U R' U2 R", "y' U' R' U' R U2 R' U R"]}, {"g": 1, "a": ["y' R' U2 R U R' U2 R", "y' R' U2 R U2 R' U R", "U' B' R' U' R2 U R' B"]}, {"g": 2, "a": ["R U R' U R U' R'", "L U' R U R' L'", "U2 R U' R' U2 R U R'"]}, {"g": 2, "a": ["R U2 R' U' R U R'", "U2 R2 U2 F R F' U2 R2"]}, {"g": 2, "a": ["R U2 R' U R U' R'", "R U2 R' U2 R U2 R'", "R U2 R2 F R F'"]}, {"g": 2, "a": ["R U R' F' U' F", "U2 F' L' U2 L F", "y' R' U' R U' R' U R"]}, {"g": 2, "a": ["R2 U2 R' U' R U' R2", "U' F R' F' R U R U R'", "R L' U R U' L U R2"]}, {"g": 2, "a": ["y' R' U2 R U R' U' R", "y L' U2 L U L' U' L", "F' U2 F U F' U' F"]}, {"g": 2, "a": ["y' R' U2 R U' R' U R", "F' U2 F2 R' F' R", "y' R' U' F R' F' R2"]}, {"g": 2, "a": ["y' R2 U2 R U R' U R2", "U2 F U R U' R' F' R U' R'", "U' F' L' U L F R U R'"]}, {"g": 3, "a": ["R U R' U2 R U R'", "U2 R U2 R' U R U R'", "R U L U' R' U L'"]}, {"g": 3, "a": ["R U' R' U' R U2 R'", "R U' R' U2 R U' R'", "U2 L U' R U L' U' R'"]}, {"g": 3, "a": ["F' U F R U2 R'", "U' F' U2 F R U R'", "U R U2 R' F' U' F"]}, {"g": 3, "a": ["F' U F U R U R'", "F' U' F U R U' R'", "U' F' U' F U' R U R'"]}, {"g": 3, "a": ["R U R' F R' F' R", "R U R' U' F' U F", "R U' R' U' F' U' F"]}, {"g": 3, "a": ["L' U R2 U' L U R2", "U2 R2 U R2 U R2 U2 R2", "R2 U2 R2 U' R2 U' R2"]}, {"g": 4, "a": ["R U' R' U R U' R'", "R U' R' U2 R U2 R'", "R U' R2 F R F'"]}, {"g": 4, "a": ["R U R' U' R U R'", "U2 F' U F R U R'", "U' R U2 R' U2 R U R'"]}, {"g": 4, "a": ["R U' R' F' U' F", "y' U2 R' U' R U R' U' R", "U' F' U L' U2 L F"]}, {"g": 4, "a": ["F' U F U R U' R'", "F' U' F U R U R'", "R' F R F' R U R'"]}, {"g": 4, "a": ["R U2 R' F' U2 F", "y' R' U R U' R' U R", "R U R' U F' U2 F"]}, {"g": 4, "a": ["R U R' U' F' U' F", "R U' R' F R' F' R", "R U' R' U' F' U F"]}, {"g": 5, "a": ["R2 U2 R' U' R U' R' U2 R'", "R U R' U' R U2 R' U' R U R'", "R U' R' U' R U R' U' R U2 R'"]}, {"g": 5, "a": ["R U2 R U R' U R U2 R2", "R U R' U2 R U' R' U R U R'", "R U' R' U R U2 R' U R U' R'"]}, {"g": 5, "a": ["R F U R U' R' F' U' R'", "F' L' U2 L F R U R'", "R U' R U B U' B' R2"]}, {"g": 5, "a": ["R U F R U R' U' F' R'", "R2 B U B' U' R' U R'", "R U' R' F' L' U2 L F"]}, {"g": 5, "a": ["R U' R U2 F R2 F' U2 R2", "R2 U2 F R2 F' U2 R' U R'", "R F R' F' U2 R U R U' R2"]}], "MS": [{"id": "adj_SLOTU_00", "fam": "adj", "sub": "SLOTU", "a": ["L' U2 L F' U F", "U2 L F' L2 U' L F", "U L' U L U' F' U' F"]}, {"id": "adj_SLOTU_01", "fam": "adj", "sub": "SLOTU", "a": ["F R U' R2 F' R", "F U' F' U' R U R'", "R U F U2 F' U R'"]}, {"id": "adj_SLOTU_02", "fam": "adj", "sub": "SLOTU", "a": ["R U2 R' F U' F'", "U2 R' F R2 U R' F'", "U' R U' R' U F U F'"]}, {"id": "adj_SLOTU_03", "fam": "adj", "sub": "SLOTU", "a": ["F' L' U L2 F L'", "F' U F U L' U' L", "L' U' F' U2 F U' L"]}, {"id": "adj_SWAP_04", "fam": "adj", "sub": "SWAP", "a": ["R U' F U2 F' U R'", "L' U F' U2 F U' L", "y' F' U R' U2 R U' F"]}, {"id": "adj_UU_05", "fam": "adj", "sub": "UU", "a": ["R U' R' U F U' F'", "R U' R' F' L F L'", "U F U' R U' R2 F' R"]}, {"id": "adj_UU_06", "fam": "adj", "sub": "UU", "a": ["L' U R L U2 R'", "R U2 R' L' U' L", "U' L' U2 R L U R'"]}, {"id": "adj_UU_07", "fam": "adj", "sub": "UU", "a": ["F U' F' R U2 R'", "F U' F' U' R U' R'", "U' R U F U' F' U2 R'"]}, {"id": "adj_UU_08", "fam": "adj", "sub": "UU", "a": ["L' U2 R U' R' L", "U2 R U2 L' U R' L", "U' L' U2 R L U2 R'"]}, {"id": "adj_UU_09", "fam": "adj", "sub": "UU", "a": ["R' F R U' F'", "R' F R2 U' R' F'", "y F' L F U' L'"]}, {"id": "adj_UU_10", "fam": "adj", "sub": "UU", "a": ["L' U L F R' F' R", "L' U L U' F' U F", "U' F' U2 F U L' U' L"]}, {"id": "adj_UU_11", "fam": "adj", "sub": "UU", "a": ["F U' R' F' R", "y' U' R' U R U R U' R'", "U' F' U L F L'"]}, {"id": "adj_UU_12", "fam": "adj", "sub": "UU", "a": ["F' U F L' U2 L", "F' U F U L' U L", "F U F R' F2 R"]}, {"id": "adj_UU_13", "fam": "adj", "sub": "UU", "a": ["L F' L' U F", "y' F R' F' U R", "L F' L2 U L F"]}, {"id": "adj_UU_14", "fam": "adj", "sub": "UU", "a": ["F U2 R' F' R", "y' U' R U' R2 U2 R", "U2 F' U2 L F L'"]}, {"id": "diag_SLOTU_00", "fam": "diag", "sub": "SLOTU", "a": ["R U' L U2 R' L'", "U R U2 L U2 R' L'", "U2 L U' R U' R' U L'"]}, {"id": "diag_SLOTU_01", "fam": "diag", "sub": "SLOTU", "a": ["y L' U R' U2 R L", "U2 R L F U F' L' U R'", "y' R' U L' U2 R L"]}, {"id": "diag_SWAP_02", "fam": "diag", "sub": "SWAP", "a": ["R L U2 R' L'", "y R' L' U2 R L", "L U' R U2 L' U R'"]}, {"id": "diag_UU_03", "fam": "diag", "sub": "UU", "a": ["L U' L' U' R U2 R'", "y' U' R' F' L F L' U' R", "L U' L' U2 R U' R'"]}, {"id": "diag_UU_04", "fam": "diag", "sub": "UU", "a": ["F' U L U L' F", "L U' F' U' F L'", "y' F U' R' U' R F'"]}, {"id": "diag_UU_05", "fam": "diag", "sub": "UU", "a": ["F' L U' L2 U' L F", "y R2 F R U' F' U' R", "R' U2 L U L' U2 R2 U2 R'"]}, {"id": "diag_UU_06", "fam": "diag", "sub": "UU", "a": ["F' U F L U' L'", "U L U' L' F' U F", "y' U F U' F' R' U R"]}, {"id": "diag_UU_07", "fam": "diag", "sub": "UU", "a": ["L F R' F' R U L'", "y' U' R' U R U L' U2 L", "y U R' U2 L' U L U' R"]}, {"id": "diag_UU_08", "fam": "diag", "sub": "UU", "a": ["L2 F' L' U F U L'", "y F R' U R2 U R' F'", "R2 B' R' U B U R'"]}], "OLL": [{"n": 1, "a": "R U2 R2 F R F' U2 R' F R F'", "g": "Ponto (nenhuma aresta)"}, {"n": 2, "a": "F R U R' U' F' f R U R' U' f'", "g": "Ponto (nenhuma aresta)"}, {"n": 3, "a": "f R U R' U' f' U' F R U R' U' F'", "g": "Ponto (nenhuma aresta)"}, {"n": 4, "a": "f R U R' U' f' U F R U R' U' F'", "g": "Ponto (nenhuma aresta)"}, {"n": 17, "a": "R U R' U R' F R F' U2 R' F R F'", "g": "Ponto (nenhuma aresta)"}, {"n": 18, "a": "r U R' U R U2 r2 U' R U' R' U2 r", "g": "Ponto (nenhuma aresta)"}, {"n": 19, "a": "r' R U R U R' U' M' R' F R F'", "g": "Ponto (nenhuma aresta)"}, {"n": 20, "a": "r U R' U' M2 U R U' R' U' M'", "g": "Ponto (nenhuma aresta)"}, {"n": 51, "a": "F U R U' R' U R U' R' F'", "g": "Linha"}, {"n": 52, "a": "R U R' U R U' B U' B' R'", "g": "Linha"}, {"n": 55, "a": "R' F R U R U' R2 F' R2 U' R' U R U R'", "g": "Linha"}, {"n": 56, "a": "r' U' r U' R' U R U' R' U R r' U r", "g": "Linha"}, {"n": 21, "a": "R U2 R' U' R U R' U' R U' R'", "g": "Cruz (todas as arestas)"}, {"n": 22, "a": "R U2 R2 U' R2 U' R2 U2 R", "g": "Cruz (todas as arestas)"}, {"n": 23, "a": "R2 D' R U2 R' D R U2 R", "g": "Cruz (todas as arestas)"}, {"n": 24, "a": "r U R' U' r' F R F'", "g": "Cruz (todas as arestas)"}, {"n": 25, "a": "F' r U R' U' r' F R", "g": "Cruz (todas as arestas)"}, {"n": 26, "a": "R U2 R' U' R U' R'", "g": "Cruz (todas as arestas)"}, {"n": 27, "a": "R U R' U R U2 R'", "g": "Cruz (todas as arestas)"}, {"n": 28, "a": "r U R' U' M U R U' R'", "g": "Só arestas (cantos prontos)"}, {"n": 57, "a": "R U R' U' M' U R U' r'", "g": "Só arestas (cantos prontos)"}, {"n": 5, "a": "r' U2 R U R' U r", "g": "Quadrado"}, {"n": 6, "a": "r U2 R' U' R U' r'", "g": "Quadrado"}, {"n": 7, "a": "r U R' U R U2 r'", "g": "Raio pequeno"}, {"n": 8, "a": "l' U' L U' L' U2 l", "g": "Raio pequeno"}, {"n": 11, "a": "r U R' U R' F R F' R U2 r'", "g": "Raio pequeno"}, {"n": 12, "a": "F R U R' U' F' U F R U R' U' F'", "g": "Raio pequeno"}, {"n": 39, "a": "L F' L' U' L U F U' L'", "g": "Raio grande"}, {"n": 40, "a": "R' F R U R' U' F' U R", "g": "Raio grande"}, {"n": 9, "a": "R U R' U' R' F R2 U R' U' F'", "g": "Peixe"}, {"n": 10, "a": "R U R' U R' F R F' R U2 R'", "g": "Peixe"}, {"n": 35, "a": "R U2 R2 F R F' R U2 R'", "g": "Peixe"}, {"n": 37, "a": "F R' F' R U R U' R'", "g": "Peixe"}, {"n": 13, "a": "F U R U' R2 F' R U R U' R'", "g": "Cavalo"}, {"n": 14, "a": "R' F R U R' F' R F U' F'", "g": "Cavalo"}, {"n": 15, "a": "r' U' r R' U' R U r' U r", "g": "Cavalo"}, {"n": 16, "a": "r U r' R U R' U' r U' r'", "g": "Cavalo"}, {"n": 29, "a": "R U R' U' R U' R' F' U' F R U R'", "g": "Formato estranho"}, {"n": 30, "a": "F R' F R2 U' R' U' R U R' F2", "g": "Formato estranho"}, {"n": 41, "a": "R U R' U R U2 R' F R U R' U' F'", "g": "Formato estranho"}, {"n": 42, "a": "R' U' R U' R' U2 R F R U R' U' F'", "g": "Formato estranho"}, {"n": 31, "a": "R' U' F U R U' R' F' R", "g": "Formato P"}, {"n": 32, "a": "L U F' U' L' U L F L'", "g": "Formato P"}, {"n": 43, "a": "F' U' L' U L F", "g": "Formato P"}, {"n": 44, "a": "F U R U' R' F'", "g": "Formato P"}, {"n": 33, "a": "R U R' U' R' F R F'", "g": "Formato T"}, {"n": 45, "a": "F R U R' U' F'", "g": "Formato T"}, {"n": 34, "a": "R U R2 U' R' F R U R U' F'", "g": "Formato C"}, {"n": 46, "a": "R' U' R' F R F' U R", "g": "Formato C"}, {"n": 36, "a": "L' U' L U' L' U L U L F' L' F", "g": "Formato W"}, {"n": 38, "a": "R U R' U R U' R' U' R' F R F'", "g": "Formato W"}, {"n": 47, "a": "R' U' R' F R F' R' F R F' U R", "g": "L grande"}, {"n": 48, "a": "F R U R' U' R U R' U' F'", "g": "L grande"}, {"n": 49, "a": "r U' r2 U r2 U r2 U' r", "g": "L grande"}, {"n": 50, "a": "r' U r2 U' r2 U' r2 U r'", "g": "L grande"}, {"n": 53, "a": "l' U2 L U L' U' L U L' U l", "g": "L grande"}, {"n": 54, "a": "r U2 R' U' R U R' U' R U' r'", "g": "L grande"}], "PLL": [{"n": "Aa", "a": "x R' U R' D2 R U' R' D2 R2 x'"}, {"n": "Ab", "a": "x R2 D2 R U R' D2 R U' R x'"}, {"n": "E", "a": "x' R U' R' D R U R' D' R U R' D R U' R' D' x"}, {"n": "F", "a": "R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R"}, {"n": "Ga", "a": "R2 U R' U R' U' R U' R2 U' D R' U R D'"}, {"n": "Gb", "a": "R' U' R U D' R2 U R' U R U' R U' R2 D"}, {"n": "Gc", "a": "R2 U' R U' R U R' U R2 U D' R U' R' D"}, {"n": "Gd", "a": "R U R' U' D R2 U' R U' R' U R' U R2 D'"}, {"n": "H", "a": "M2 U M2 U2 M2 U M2"}, {"n": "Ja", "a": "x R2 F R F' R U2 r' U r U2 x'"}, {"n": "Jb", "a": "R U R' F' R U R' U' R' F R2 U' R' U'"}, {"n": "Na", "a": "R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R'"}, {"n": "Nb", "a": "R' U R U' R' F' U' F R U R' F R' F' R U' R"}, {"n": "Ra", "a": "R U' R' U' R U R D R' U' R D' R' U2 R' U'"}, {"n": "Rb", "a": "R2 F R U R U' R' F' R U2 R' U2 R U"}, {"n": "T", "a": "R U R' U' R' F R2 U' R' U' R U R' F'"}, {"n": "Ua", "a": "M2 U M U2 M' U M2"}, {"n": "Ub", "a": "M2 U' M U2 M' U' M2"}, {"n": "V", "a": "R' U R' U' y R' F' R2 U' R' U R' F R F U'"}, {"n": "Y", "a": "F R U' R' U' R U R' F' R U R' U' R' F R F'"}, {"n": "Z", "a": "M' U M2 U M2 U M' U2 M2 U'"}], "SKC": [{"seq": "B R' B' R", "path": [{"r": "", "m": "H"}], "fin": "", "n": 1}, {"seq": "y R' B R B' y2", "path": [{"r": "y", "m": "S"}], "fin": "y2", "n": 1}, {"seq": "y B R' B' R", "path": [{"r": "y", "m": "H"}], "fin": "", "n": 1}, {"seq": "R' B R B' y2", "path": [{"r": "", "m": "S"}], "fin": "y2", "n": 1}, {"seq": "B R' B' R y R' B R B' y'", "path": [{"r": "", "m": "H"}, {"r": "y", "m": "S"}], "fin": "y'", "n": 2}, {"seq": "R' B R B' y R' B R B' y2", "path": [{"r": "", "m": "S"}, {"r": "y", "m": "S"}], "fin": "y2", "n": 2}, {"seq": "B R' B' R y B R' B' R", "path": [{"r": "", "m": "H"}, {"r": "y", "m": "H"}], "fin": "", "n": 2}, {"seq": "R' B R B' y B R' B' R y", "path": [{"r": "", "m": "S"}, {"r": "y", "m": "H"}], "fin": "y", "n": 2}], "SQS": [{"gap": 0, "slashes": 4, "seq": "/ (4,2) / (5,4) / (3,3) / (5,4)", "top": [8, 8, 4, 4, 14, 14, 6, 6, 12, 12, 0, 0], "bot": [5, 15, 3, 9, 10, 10, 2, 2, 1, 11, 7, 13], "mid": 0, "ok": true}, {"gap": 1, "slashes": 6, "seq": "/ (4,-6) / (3,4) / (4,-3) / (1,2) / (3,0) / (5,4)", "top": [10, 10, 12, 12, 2, 2, 14, 14, 8, 8, 6, 6], "bot": [9, 7, 11, 1, 0, 0, 13, 4, 4, 3, 15, 5], "mid": 0, "ok": true}, {"gap": 2, "slashes": 4, "seq": "/ (-2,-4) / (1,-4) / (3,0) / (5,4)", "top": [10, 10, 6, 6, 12, 12, 4, 4, 8, 8, 0, 0], "bot": [3, 9, 5, 2, 2, 1, 13, 14, 14, 15, 7, 11], "mid": 0, "ok": true}, {"gap": 3, "slashes": 6, "seq": "/ (4,-4) / (3,4) / (4,-3) / (1,2) / (3,0) / (5,4)", "top": [10, 10, 12, 12, 2, 2, 8, 8, 6, 6, 0, 0], "bot": [14, 14, 9, 7, 11, 1, 13, 4, 4, 3, 15, 5], "mid": 0, "ok": true}, {"gap": 4, "slashes": 4, "seq": "/ (4,4) / (5,4) / (3,3) / (5,4)", "top": [8, 8, 4, 4, 14, 14, 12, 12, 0, 0, 10, 10], "bot": [6, 6, 5, 15, 3, 9, 2, 2, 1, 11, 7, 13], "mid": 0, "ok": true}]};
+if (typeof module !== "undefined") module.exports = MDATA;
+
+</script>
+<script>
+// Conteúdo dos manuais. Algoritmos conferidos por simulação (ver dados em MDATA).
+const MAN = (() => {
+  const it = (n, a, d, extra = {}) => ({ n, a, d, ...extra });
+  const NOTA3 = [
+    it('R', 'R', 'move'), it("R'", "R'", 'move'), it('R2', 'R2', 'move'), it('L', 'L', 'move'), it('U', 'U', 'move'), it('D', 'D', 'move'),
+    it('F', 'F', 'move'), it('B', 'B', 'move'), it('M (meio, como L)', 'M', 'move'), it('E (como D)', 'E', 'move'), it('S (como F)', 'S', 'move'),
+    it('r ou Rw (duas camadas)', 'r', 'move'), it('x (cubo todo, como R)', 'x', 'move'), it('y (cubo todo, como U)', 'y', 'move'), it('z (cubo todo, como F)', 'z', 'move'),
+  ];
+  const T = {};
+  // ===================== 3x3 =====================
+  const F2LG = { 1: 'Canto e aresta em cima — branco do canto para o lado', 2: 'Canto e aresta em cima — branco do canto para cima', 3: 'Canto em cima, aresta no espaço', 4: 'Canto no espaço, aresta em cima', 5: 'Canto e aresta no espaço' };
+  const f2lSteps = Object.keys(F2LG).map(g => ({
+    title: `F2L — ${F2LG[g]}`,
+    text: '',
+    items: MDATA.F2L.map((c, i) => ({ c, i })).filter(x => x.c.g === +g).map(x => it(`F2L ${x.i + 1}`, x.c.a[0], 'f2l', { alts: x.c.a.slice(1) })),
+  }));
+  const ollSteps = [];
+  { const groups = {}; for (const o of MDATA.OLL) (groups[o.g] = groups[o.g] || []).push(o);
+    for (const [g, arr] of Object.entries(groups)) ollSteps.push({ title: 'OLL — ' + g, text: '', items: arr.map(o => it('OLL ' + o.n, o.a, 'oll')) }); }
+  const PLLNOMES = { Aa: 'Aa', Ab: 'Ab', E: 'E', F: 'F', Ga: 'Ga', Gb: 'Gb', Gc: 'Gc', Gd: 'Gd', H: 'H', Ja: 'Ja', Jb: 'Jb', Na: 'Na', Nb: 'Nb', Ra: 'Ra', Rb: 'Rb', T: 'T', Ua: 'Ua', Ub: 'Ub', V: 'V', Y: 'Y', Z: 'Z' };
+  const pll = k => MDATA.PLL.find(p => p.n === k).a;
+  const oll = n => MDATA.OLL.find(o => o.n === n).a;
+  T['333'] = { name: 'Cubo 3x3', puz: '333', N: 3, parts: [
+    { id: 'base', title: 'Conceitos e notação', level: 'Início', steps: [
+      { title: 'As peças', text: '<p>O 3x3 tem três tipos de peça. Os <b>centros</b> (6) nunca saem do lugar e definem a cor de cada face. As <b>arestas</b> (12) têm duas cores e os <b>cantos</b> (8) têm três. Resolver é levar cada aresta e cada canto até ficar entre os centros das suas cores.</p><p>Esquema de cores mais comum: branco oposto ao amarelo, verde oposto ao azul, vermelho oposto ao laranja. Com o branco em cima e o verde na frente, o vermelho fica à direita.</p>' },
+      { title: 'Notação dos movimentos', text: '<p>Cada letra é uma face, olhando de frente para ela: <b>U</b> cima, <b>D</b> baixo, <b>F</b> frente, <b>B</b> trás, <b>R</b> direita, <b>L</b> esquerda. A letra sozinha é um quarto de volta no sentido horário; com apóstrofo (<b>R\'</b>), anti-horário; com 2 (<b>R2</b>), meia volta.</p><p>Letra minúscula ou com w (<b>r</b>, <b>Rw</b>) gira duas camadas juntas. <b>M</b>, <b>E</b> e <b>S</b> giram a camada do meio. <b>x</b>, <b>y</b> e <b>z</b> giram o cubo inteiro na mão. Toque em “Ver em 3D” para ver cada movimento.</p>', items: NOTA3 },
+      { title: 'Sequências que aparecem sempre', text: '<p>Alguns trechos se repetem em muitos algoritmos e vale treinar até sair sem pensar.</p>', items: [
+        it('Sexy move', "R U R' U'", 'iso'), it('Sexy move invertido', "U R U' R'", 'iso'), it('Sledgehammer', "R' F R F'", 'iso'), it('Sune', "R U R' U R U2 R'", 'oll'), it('Anti-Sune', "R U2 R' U' R U' R'", 'oll')] },
+    ] },
+    { id: 'ini', title: 'Método iniciante (camadas)', level: 'Iniciante', steps: [
+      { title: '1. Cruz branca', text: '<p>Objetivo: quatro arestas brancas em volta do centro branco, cada uma com a outra cor alinhada ao centro lateral.</p><p>Jeito mais fácil (a “margarida”): com o amarelo em cima, leve as quatro arestas brancas para a face de cima, em volta do centro amarelo, com o branco para cima. Depois, para cada aresta: gire U até a cor lateral dela ficar em cima do centro da mesma cor e faça <b>F2</b> (girando o cubo com y para trabalhar sempre na frente). Ela desce para o lugar certo.</p><p>No final, vire o cubo: <b>branco embaixo</b> e amarelo em cima. Os próximos passos são feitos assim.</p>', items: [it('Descer uma aresta da margarida', 'F2', 'iso', { setup: 'F2' })] },
+      { title: '2. Cantos brancos', text: '<p>Com o branco embaixo, procure um canto branco na camada de cima. Gire <b>U</b> até ele ficar logo acima do lugar dele (entre os centros das suas duas outras cores) e gire o cubo (y) para esse lugar ficar na frente à direita. Repita <b>R U R\' U\'</b> até o canto encaixar com o branco embaixo: 1, 3 ou 5 vezes, dependendo de para onde o branco aponta.</p><p>Se o canto estiver embaixo mas no lugar errado ou girado, coloque-o na frente à direita e faça R U R\' U\' uma vez para ele subir.</p>', items: [
+        it('Branco virado para a direita (1 vez)', "R U R' U'", 'iso'),
+        it('Branco virado para a frente (5 vezes)', "R U R' U' R U R' U' R U R' U' R U R' U' R U R' U'", 'iso'),
+        it('Branco virado para cima (3 vezes)', "R U R' U' R U R' U' R U R' U'", 'iso')] },
+      { title: '3. Segunda camada', text: '<p>Procure em cima uma aresta sem amarelo. Gire U até a cor da frente dela ficar em cima do centro da mesma cor (forma um “T” invertido). Se a cor de cima da aresta for a do centro da direita, use o algoritmo da direita; se for a da esquerda, o da esquerda.</p><p>Se uma aresta estiver no meio mas no lugar errado ou invertida, coloque um algoritmo qualquer naquele lugar para ela subir.</p>', items: [
+        it('Para a direita', "U R U' R' U' F' U F", 'iso'), it('Para a esquerda', "U' L' U L U F U' F'", 'iso')] },
+      { title: '4. Cruz amarela', text: '<p>Olhe só as arestas amarelas de cima. Faça <b>F R U R\' U\' F\'</b> segurando como no desenho: o “L” na posição do desenho e a linha deitada. Do ponto vira L, do L vira linha e da linha vira cruz.</p>', items: [
+        it('Linha (deitada)', "F R U R' U' F'", 'oll', { mode: 'edges' }),
+        it('L (como no desenho)', "F R U R' U' F' F R U R' U' F'", 'oll', { mode: 'edges' }),
+        it('Ponto (com o giro de U no meio)', "F R U R' U' F' U2 F R U R' U' F' F R U R' U' F'", 'oll', { mode: 'edges' })] },
+      { title: '5. Arestas amarelas no lugar', text: '<p>Gire U até pelo menos duas arestas combinarem com os centros dos lados. Se forem duas vizinhas, segure-as atrás e à direita e faça o algoritmo (ele troca as da frente e da esquerda). Se forem duas opostas, faça uma vez de qualquer lado e recomece.</p>', items: [
+        it('Troca frente e esquerda', "R U R' U R U2 R' U", 'top', { mode: 'edges' })] },
+      { title: '6. Cantos amarelos no lugar', text: '<p>Um canto está “no lugar” quando tem as cores dos três centros em volta dele, mesmo girado. Ache um assim, segure-o na frente à direita e faça o algoritmo uma ou duas vezes. Se nenhum estiver no lugar, faça uma vez de qualquer lado e procure de novo.</p>', items: [
+        it('Gira os outros três cantos', "U R U' L' U R' U' L", 'top', { mode: 'corners' })] },
+      { title: '7. Orientar os cantos amarelos', text: '<p>Segure o cubo com um canto errado na frente à direita. Repita <b>R\' D\' R D</b> até o amarelo dele ficar para cima (2 ou 4 vezes). O resto do cubo parece bagunçar: é normal. Sem girar o cubo, gire só <b>U</b> para trazer o próximo canto errado para a frente à direita e repita. Quando todos ficarem amarelos em cima, as camadas de baixo voltam sozinhas. Por fim, gire U para alinhar.</p>', items: [
+        it('Um canto (2 vezes)', "R' D' R D R' D' R D", 'oll'), it('Um canto (4 vezes)', "R' D' R D R' D' R D R' D' R D R' D' R D", 'oll')] },
+    ] },
+    { id: 'cfop', title: 'CFOP (avançado)', level: 'Avançado', steps: [
+      { title: 'Como funciona o CFOP', text: '<p>CFOP tem quatro partes: <b>Cruz</b>, <b>F2L</b> (as duas primeiras camadas, par a par), <b>OLL</b> (orientar a última camada: tudo amarelo em cima) e <b>PLL</b> (permutar a última camada). Os desenhos mostram o cubo com o amarelo em cima e o verde na frente; as peças cinzas não importam naquele passo.</p><p>Caminho de estudo sugerido: cruz por baixo, F2L intuitivo, OLL e PLL em 2 etapas (16 algoritmos) e depois as listas completas.</p>' },
+      { title: 'Cruz', text: '<p>Faça a cruz branca <b>direto embaixo</b>, sem a margarida, planejando durante a inspeção. Toda cruz sai em até 8 movimentos (a média é perto de 6). Dicas: resolva primeiro as arestas mais fáceis, use D para ajustar as já colocadas e pense em pares de arestas que podem ser postos juntos.</p>' },
+      ...f2lSteps,
+      { title: 'OLL em 2 etapas — 1ª: cruz amarela', text: '<p>Primeiro oriente só as arestas (3 casos), depois os cantos (7 casos).</p>', items: [
+        it('Linha', "F R U R' U' F'", 'oll', { mode: 'edges' }), it('L', "f R U R' U' f'", 'oll', { mode: 'edges' }), it('Ponto', "F R U R' U' F' f R U R' U' f'", 'oll', { mode: 'edges' })] },
+      { title: 'OLL em 2 etapas — 2ª: cantos', text: '', items: [
+        it('Sune', oll(27), 'oll'), it('Anti-Sune', oll(26), 'oll'), it('H', oll(21), 'oll'), it('Pi', oll(22), 'oll'), it('Faróis (U)', oll(23), 'oll'), it('T', oll(24), 'oll'), it('Gravata (L)', oll(25), 'oll')] },
+      ...ollSteps,
+      { title: 'PLL em 2 etapas — 1ª: cantos', text: '<p>Faróis (dois cantos iguais num lado): segure-os à esquerda e faça a T. Sem faróis (troca na diagonal): Y. Se os quatro lados já têm faróis, vá para as arestas.</p>', items: [it('T (faróis à esquerda)', pll('T'), 'pll'), it('Y (diagonal)', pll('Y'), 'pll')] },
+      { title: 'PLL em 2 etapas — 2ª: arestas', text: '', items: [it('Ua', pll('Ua'), 'pll'), it('Ub', pll('Ub'), 'pll'), it('H', pll('H'), 'pll'), it('Z', pll('Z'), 'pll')] },
+      { title: 'PLL completa (21)', text: '<p>As setas mostram para onde cada peça vai.</p>', items: MDATA.PLL.map(p => it(p.n + '-perm', p.a, 'pll')) },
+      { title: 'Extra: multislotting (24 casos)', text: '<p>Inserir um par e, no mesmo algoritmo, deixar outro par pronto. Útil quando dois pares estão em cima ao mesmo tempo. O par que entra vai para o espaço da frente à direita (ou o espelho), e o outro fica preparado.</p>', items: MDATA.MS.map((m, i) => it('Multislot ' + (i + 1), m.a[0], 'f2l', { alts: m.a.slice(1) })) },
+    ] },
+  ] };
+
+  // ===================== 2x2 =====================
+  T['222'] = { name: 'Cubo 2x2', puz: '222', N: 2, parts: [
+    { id: 'base', title: 'Conceitos e notação', level: 'Início', steps: [
+      { title: 'As peças e a notação', text: '<p>O 2x2 só tem 8 cantos e nenhum centro: a cor de cada face é definida pelos cantos já resolvidos. A notação é a mesma do 3x3 (R, U, F, com \' e 2), e quase tudo se faz com R, U e F.</p>', items: [it('R', 'R', 'move'), it('U', 'U', 'move'), it('F', 'F', 'move')] },
+    ] },
+    { id: 'ini', title: 'Método iniciante', level: 'Iniciante', steps: [
+      { title: '1. Primeira camada (branca)', text: '<p>Escolha um canto branco e segure-o embaixo, atrás, à esquerda, com o branco para baixo. Ele é a referência. Para cada um dos outros três cantos brancos: gire o cubo (y) até o lugar vazio ficar na frente à direita, leve o canto para cima dele com U e repita <b>R U R\' U\'</b> até encaixar (1, 3 ou 5 vezes). A cor lateral de cada canto tem de combinar com a dos vizinhos.</p>', items: [it('Branco virado para a direita', "R U R' U'", 'iso')] },
+      { title: '2. Amarelo em cima', text: '<p>Use o <b>Sune</b> e repita até o amarelo ficar todo em cima. Antes de cada Sune, segure assim: <b>um</b> amarelo em cima → coloque esse canto na frente à esquerda; <b>nenhum</b> → gire U até o canto da frente à esquerda ter o amarelo virado para a esquerda; <b>dois</b> → gire U até o canto da frente à esquerda ter o amarelo virado para a frente.</p>', items: [it('Sune', "R U R' U R U2 R'", 'oll')] },
+      { title: '3. Permutar a última camada', text: '<p>Procure “faróis”: dois cantos do mesmo lado com a mesma cor. Segure os faróis à <b>esquerda</b> e faça o algoritmo. Sem faróis, faça uma vez de qualquer lado e repita. No fim, gire U para alinhar.</p>', items: [it('Faróis à esquerda', pll('T'), 'pll')] },
+    ] },
+  ] };
+
+  // ===================== cubos grandes =====================
+  const bigNotation = N => ({ title: 'Notação de cubos grandes', text: `<p>Além de R, U, F etc. (só a camada de fora), o ${N}x${N} usa: <b>Rw</b> = as 2 camadas da direita juntas; <b>3Rw</b> = as 3 camadas da direita; <b>2R</b> = só a 2ª camada (a de dentro, sem a de fora); <b>3R</b> = só a 3ª camada. Vale o mesmo para U, F, L, D e B. Os desenhos mostram a face de cima e uma tira de cada lado.</p>`, items: [it('Rw', 'Rw', 'move'), it('2R', '2R', 'move'), ...(N >= 6 ? [it('3Rw', '3Rw', 'move')] : []), it('Uw', 'Uw', 'move')] });
+  const centros = N => ({ title: '1. Centros', text: N % 2 ? `<p>O ${N}x${N} tem um centro fixo no meio de cada face (como no 3x3), então a cor de cada face já está definida. Monte primeiro o centro branco e depois o amarelo do lado oposto. Em seguida os quatro laterais, deixando a última camada livre para trabalhar. Junte as peças em <b>barras</b> (linhas de ${N - 2} peças) e encaixe cada barra com camadas internas: leve a barra para o lado certo, gire a camada interna (ex.: 2R) para levar, gire a face para tirar do caminho e volte a camada interna.</p>` : `<p>O ${N}x${N} não tem centro fixo: você escolhe. Monte o centro branco e depois o amarelo do lado oposto. Depois os quatro laterais <b>na ordem certa</b>: com branco em cima e amarelo embaixo, verde, vermelho, azul e laranja em volta (verde na frente → vermelho à direita). Junte as peças em <b>barras</b> e encaixe com uma camada interna (ex.: 2R ou Rw), tirando a face do caminho antes de voltar a camada.</p>` });
+  const arestas = N => ({ title: '2. Emparelhar as arestas', text: `<p>Cada aresta do ${N}x${N} tem ${N - 2} peças que precisam ficar juntas, com as mesmas cores. Método simples: deixe as arestas da camada do meio para trabalhar. Ponha uma peça na aresta da <b>frente à esquerda</b>, na parte de baixo, e a peça que combina com ela na aresta da <b>frente à direita</b>, na parte de cima, com as cores do mesmo jeito.</p><p>Então: <b>Dw</b> junta as duas à direita; <b>R U R\'</b> guarda o par pronto em cima e traz para a direita a aresta de cima atrás; <b>Dw\'</b> devolve os centros. Antes, gire U para que a aresta de cima atrás seja uma ainda não pronta (senão ela se separa).${N > 4 ? ' Nos cubos maiores, use a camada interna da fileira da peça (Dw, 3Dw…) em vez de Dw.' : ''}</p><p>Nas últimas arestas é comum sobrar um caso que não fecha: veja as paridades.</p>`, items: [it('Juntar e guardar o par', "Dw R U R' Dw'", 'isoN')] });
+  const como3 = N => ({ title: '3. Resolver como um 3x3', text: `<p>Com centros prontos e arestas emparelhadas, o ${N}x${N} se comporta como um 3x3 grande: use as camadas de fora (R, U, F…) e siga o método iniciante do 3x3 (veja o manual do 3x3).</p>${N % 2 ? '' : '<p>No ' + N + 'x' + N + ' podem aparecer as paridades de OLL e de PLL durante a última camada (veja abaixo).</p>'}` });
+  T['444'] = { name: 'Cubo 4x4', puz: '444', N: 4, parts: [
+    { id: 'base', title: 'Conceitos e notação', level: 'Início', steps: [bigNotation(4)] },
+    { id: 'ini', title: 'Método iniciante (redução)', level: 'Iniciante', steps: [centros(4), arestas(4), como3(4),
+      { title: '4. Paridades do 4x4', text: '<p><b>Paridade de OLL</b>: ao fazer a cruz amarela sobra uma aresta virada (aparece um número ímpar de arestas amarelas). Segure a aresta errada <b>na frente, em cima</b> e faça o algoritmo. Ele só mexe na camada de cima, então depois continue a última camada normalmente.</p><p><b>Paridade de PLL</b>: no final, duas arestas opostas trocadas (ou um caso de PLL que “não existe”). Segure as arestas trocadas na frente e atrás e faça o algoritmo.</p>', items: [
+        it('Paridade de OLL', "Rw U2 x Rw U2 Rw U2 Rw' U2 Lw U2 Rw' U2 Rw U2 Rw' U2 Rw'", 'topN', { mode: 'oll' }),
+        it('Paridade de OLL (versão que não mexe em mais nada)', "2R2 B2 U2 2L U2 2R' U2 2R U2 F2 2R F2 2L' B2 2R2", 'topN', { mode: 'oll' }),
+        it('Paridade de PLL', "2R2 U2 2R2 Uw2 2R2 Uw2 U2", 'topN')] },
+    ] },
+  ] };
+  T['555'] = { name: 'Cubo 5x5', puz: '555', N: 5, parts: [
+    { id: 'base', title: 'Conceitos e notação', level: 'Início', steps: [bigNotation(5)] },
+    { id: 'ini', title: 'Método iniciante (redução)', level: 'Iniciante', steps: [centros(5),
+      { ...arestas(5), text: arestas(5).text.replace('Cada aresta do 5x5 tem 3 peças', 'Cada aresta do 5x5 tem 3 peças: o meio e duas laterais') + '<p>Primeiro junte as duas laterais ao meio de cada aresta (as laterais não têm lado certo antes de encostar no meio).</p>' },
+      { title: '3. Paridade das arestas (só nas últimas)', text: '<p>Se na última aresta as duas peças laterais estiverem certas mas <b>trocadas entre si</b> (o meio no lugar e as laterais invertidas), segure essa aresta <b>na frente, em cima</b> e faça o algoritmo. Ele troca só essas duas peças.</p>', items: [it('Trocar as duas laterais da aresta da frente', "2R2 B2 U2 2L U2 2R' U2 2R U2 F2 2R F2 2L' B2 2R2", 'topN', { mode: 'oll' })] },
+      { ...como3(5), title: '4. Resolver como um 3x3' }] },
+  ] };
+  T['666'] = { name: 'Cubo 6x6', puz: '666', N: 6, parts: [
+    { id: 'base', title: 'Conceitos e notação', level: 'Início', steps: [bigNotation(6)] },
+    { id: 'ini', title: 'Método iniciante (redução)', level: 'Iniciante', steps: [centros(6), arestas(6),
+      { title: '3. Paridade durante o emparelhamento', text: '<p>Cada aresta do 6x6 tem dois pares de peças: o par perto dos cantos (camada 2) e o par do meio (camada 3). Se no fim só um desses pares ficar <b>trocado</b> na aresta da frente de cima, use o algoritmo com a camada desse par: <b>2R/2L</b> para o par perto dos cantos e <b>3R/3L</b> para o par do meio.</p>', items: [
+        it('Par perto dos cantos (camada 2)', "2R2 B2 U2 2L U2 2R' U2 2R U2 F2 2R F2 2L' B2 2R2", 'topN', { mode: 'oll' }),
+        it('Par do meio (camada 3)', "3R2 B2 U2 3L U2 3R' U2 3R U2 F2 3R F2 3L' B2 3R2", 'topN', { mode: 'oll' })] },
+      { ...como3(6), title: '4. Resolver como um 3x3' },
+      { title: '5. Paridades de OLL e de PLL', text: '<p>Como no 4x4, mas girando 3 camadas. <b>OLL</b>: uma aresta inteira virada; segure-a na frente, em cima. <b>PLL</b>: duas arestas opostas trocadas; segure-as na frente e atrás. A paridade de PLL usa <b>3Rw2 R2</b>, que gira só as camadas 2 e 3.</p>', items: [
+        it('Paridade de OLL', "3Rw U2 x 3Rw U2 3Rw U2 3Rw' U2 3Lw U2 3Rw' U2 3Rw U2 3Rw' U2 3Rw'", 'topN', { mode: 'oll' }),
+        it('Paridade de PLL', "3Rw2 R2 U2 3Rw2 R2 3Uw2 3Rw2 R2 3Uw2 U2", 'topN')] }] },
+  ] };
+  T['777'] = { name: 'Cubo 7x7', puz: '777', N: 7, parts: [
+    { id: 'base', title: 'Conceitos e notação', level: 'Início', steps: [bigNotation(7)] },
+    { id: 'ini', title: 'Método iniciante (redução)', level: 'Iniciante', steps: [centros(7),
+      { ...arestas(7), text: arestas(7).text + '<p>No 7x7 cada aresta tem o meio e dois pares de laterais. Junte primeiro o par do meio (camada 3) com o meio da aresta e depois o par de fora (camada 2).</p>' },
+      { title: '3. Paridade das arestas', text: '<p>Se um par de laterais ficar <b>trocado</b> na aresta da frente de cima (o meio certo), use o algoritmo com a camada desse par: <b>3R/3L</b> para o par perto do meio e <b>2R/2L</b> para o par perto dos cantos.</p>', items: [
+        it('Par perto do meio (camada 3)', "3R2 B2 U2 3L U2 3R' U2 3R U2 F2 3R F2 3L' B2 3R2", 'topN', { mode: 'oll' }),
+        it('Par perto dos cantos (camada 2)', "2R2 B2 U2 2L U2 2R' U2 2R U2 F2 2R F2 2L' B2 2R2", 'topN', { mode: 'oll' })] },
+      { ...como3(7), title: '4. Resolver como um 3x3' }] },
+  ] };
+
+  // ===================== Pyraminx =====================
+  T.pyra = { name: 'Pyraminx', puz: 'pyra', parts: [
+    { id: 'base', title: 'Conceitos e notação', level: 'Início', steps: [
+      { title: 'Peças e notação', text: '<p>Segure com o <b>amarelo embaixo</b> e o <b>verde na frente</b>. O Pyraminx tem 4 <b>pontas</b> (giram sozinhas), 4 <b>centros</b> de três cores (logo abaixo das pontas, só giram no lugar) e 6 <b>arestas</b> de duas cores.</p><p><b>U</b> gira a camada de cima, <b>L</b> a da esquerda, <b>R</b> a da direita e <b>B</b> a de trás (cada uma com a ponta junto), no sentido horário olhando para aquele vértice. Minúsculas (<b>u, l, r, b</b>) giram só a ponta.</p>', items: [it('U', 'U', 'pyra'), it('R', 'R', 'pyra'), it('L', 'L', 'pyra'), it('B', 'B', 'pyra'), it('u (só a ponta)', 'u', 'pyra')] },
+    ] },
+    { id: 'ini', title: 'Método iniciante (camadas)', level: 'Iniciante', steps: [
+      { title: '1. Pontas', text: '<p>Gire cada ponta (u, l, r, b) até as cores dela combinarem com o centro logo abaixo. São no máximo 4 movimentos e elas não voltam a sair do lugar.</p>' },
+      { title: '2. Centros', text: '<p>Os centros de L, R e B têm uma cor de baixo (amarela). Gire cada um desses vértices até o amarelo do centro ficar para baixo. As pontas giram junto e continuam certas. O centro de cima é alinhado no final.</p>' },
+      { title: '3. Arestas de baixo', text: '<p>Coloque as três arestas com amarelo na base, uma de cada vez, sempre na aresta de baixo da frente (gire o quebra-cabeça para trabalhar sempre na frente). Com a aresta em cima, gire U até ela ficar como num dos desenhos e faça o algoritmo. Se ela estiver embaixo no lugar errado ou invertida, faça R U R\' para ela subir.</p>', items: [
+        it('Encaixe 1', "R U' R'", 'pyra'), it('Encaixe 2', "R U R'", 'pyra'), it('Encaixe 3', "L' U' L", 'pyra'), it('Encaixe 4', "L' U L", 'pyra')] },
+      { title: '4. Última camada', text: '<p>Gire U até o centro de cima combinar com os centros dos lados. Sobram as três arestas de cima: compare com os desenhos e faça o algoritmo. São 5 casos.</p>', items: [
+        it('3 arestas giram (sentido 1)', "R U R' U R U R'", 'pyra'), it('3 arestas giram (sentido 2)', "R U' R' U' R U' R'", 'pyra'),
+        it('Duas arestas invertidas', "R' L R L' U L' U' L", 'pyra'),
+        it('Giram e duas invertem (1)', "R' U' L' U L R", 'pyra'), it('Giram e duas invertem (2)', "R' L' U' L U R", 'pyra')] },
+    ] },
+  ] };
+
+  // ===================== Skewb =====================
+  const SKS = "R' B R B'", SKH = "B R' B' R";
+  T.skewb = { name: 'Skewb', puz: 'skewb', parts: [
+    { id: 'base', title: 'Conceitos e notação', level: 'Início', steps: [
+      { title: 'Peças e notação', text: '<p>O Skewb tem 6 centros (quadrados) e 8 cantos. Cada giro move metade do quebra-cabeça em volta de um canto, 1/3 de volta.</p><p>Notação da WCA: segure o canto branco-verde-vermelho apontando para você, com o branco em cima. <b>R</b> gira em volta do canto de baixo à direita, <b>L</b> do de baixo à esquerda, <b>U</b> do de cima atrás e <b>B</b> do de baixo atrás, no sentido horário olhando para aquele canto. Nos desenhos, a planificação mostra todas as faces com o branco em cima e o verde na frente.</p>', items: [it('R', 'R', 'skewb'), it('L', 'L', 'skewb'), it('U', 'U', 'skewb'), it('B', 'B', 'skewb')] },
+      { title: 'Os dois algoritmos-base', text: '<p>Quase tudo se faz com duas sequências curtas que não mexem na camada de cima: <b>S</b> = ' + SKS + ' e <b>H</b> = ' + SKH + ' (uma é o inverso da outra).</p>', items: [it('S', SKS, 'skewb'), it('H', SKH, 'skewb')] },
+    ] },
+    { id: 'ini', title: 'Método iniciante', level: 'Iniciante', steps: [
+      { title: '1. Primeira camada (branca)', text: '<p>Monte o centro branco com os 4 cantos brancos em volta, de forma que as cores laterais dos cantos combinem entre si. É intuitivo: leve um canto de cada vez, girando a metade que o contém. Depois segure a camada branca <b>em cima</b>.</p>' },
+      { title: '2. Cantos de baixo', text: '<p>Com a camada branca em cima, compare os cantos de baixo com os desenhos (os centros aparecem em cinza porque ainda não importam). Faça a sequência indicada: <b>y</b> gira o quebra-cabeça inteiro em volta do eixo vertical. No máximo 2 algoritmos.</p>', items: MDATA.SKC.map((c, i) => it('Caso ' + (i + 1), c.seq.replace(/\s*y2?'?$/, ''), 'skewbC')) },
+      { title: '3. Centros', text: '<p><b>a)</b> Se o centro amarelo não estiver embaixo, gire o quebra-cabeça (y) até ele ficar na frente e faça o algoritmo A.</p><p><b>b)</b> Procure um centro lateral que combine com os cantos em volta dele e segure-o <b>atrás</b>. Se o centro da frente pertence à esquerda, faça C; se pertence à direita, faça C\'. Se nenhum centro lateral estiver certo, faça C uma vez e recomece. No máximo 3 algoritmos no total.</p>', items: [
+        it('A: amarelo da frente para baixo', "R' U' R U B' U' B L", 'skewb'), it('C: frente → esquerda → direita', "R U B' U' B L R' U'", 'skewb'), it("C': frente → direita → esquerda", "U R L' B' U B U' R'", 'skewb')] },
+    ] },
+  ] };
+
+  // ===================== Megaminx =====================
+  T.mega = { name: 'Megaminx', puz: 'mega', parts: [
+    { id: 'base', title: 'Conceitos e notação', level: 'Início', steps: [
+      { title: 'Peças e notação', text: '<p>O Megaminx tem 12 faces com centro fixo, 30 arestas e 20 cantos. Cada giro de face é 1/5 de volta (72°); <b>U2</b> é 2/5 de volta.</p><p>Faces usadas nos algoritmos: <b>U</b> (cima), <b>F</b> (frente), <b>R</b> e <b>L</b> (vizinhas da frente) e <b>DR</b> (a face de baixo encostada em F e R). Nos desenhos, a face de cima é a cinza (a última a resolver).</p>', items: [it('R', 'R', 'mega'), it('U', 'U', 'mega'), it('DR', 'DR', 'mega')] },
+    ] },
+    { id: 'ini', title: 'Método iniciante (camadas)', level: 'Iniciante', steps: [
+      { title: '1. Estrela branca', text: '<p>Coloque as 5 arestas brancas em volta do centro branco, cada uma combinando com o centro vizinho, como a cruz do 3x3.</p>' },
+      { title: '2. Cantos brancos', text: '<p>Vire o branco para baixo. Para cada canto: leve-o para cima do lugar dele e repita <b>R U R\' U\'</b> até encaixar, como no 3x3.</p>', items: [it('Encaixar canto', "R U R' U'", 'mega')] },
+      { title: '3. Arestas da segunda camada', text: '<p>Igual à segunda camada do 3x3: alinhe a aresta com o centro da frente e use o algoritmo para a direita ou para a esquerda.</p>', items: [it('Para a direita', "U R U' R' U' F' U F", 'mega'), it('Para a esquerda', "U' L' U L U F U' F'", 'mega')] },
+      { title: '4. Camadas do meio', text: '<p>Agora vêm os 5 cantos e as 10 arestas da camada seguinte e depois mais 5 arestas. Resolva cada par canto + aresta como na F2L: forme o par em cima e encaixe com os mesmos movimentos de R U R\' e da segunda camada, sempre segurando com a face daquele espaço na frente. As arestas da última camada do meio entram com os algoritmos do passo 3.</p>' },
+      { title: '5. Estrela cinza', text: '<p>Na face de cima (cinza), oriente as 5 arestas com <b>F R U R\' U\' F\'</b>, girando U entre as repetições até formar a estrela.</p>', items: [it('Orientar arestas', "F R U R' U' F'", 'mega')] },
+      { title: '6. Arestas de cima no lugar', text: '<p>Gire U para acertar o máximo de arestas com os lados. Depois use o Sune (gira 3 arestas) ou o Anti-Sune (gira para o outro lado), repetindo de lados diferentes até todas ficarem certas. Os cantos podem bagunçar: eles vêm depois.</p>', items: [it('Sune', "R U R' U R U2' R'", 'mega'), it('Anti-Sune', "R' U' R U' R' U2 R", 'mega')] },
+      { title: '7. Cantos de cima no lugar', text: '<p>Este algoritmo gira três cantos e não mexe nas arestas. Repita de lados diferentes até os 5 cantos estarem no lugar (mesmo que girados).</p>', items: [it('3 cantos giram', "U' R' U L U' R U L'", 'mega')] },
+      { title: '8. Orientar os cantos', text: '<p>Como no último passo do 3x3: com um canto errado na frente à direita, repita <b>R\' DR\' R DR</b> até a cor de cima dele ficar para cima (2 ou 4 vezes) e gire só U para trazer o próximo. No fim tudo volta.</p>', items: [it('Um canto (2 vezes)', "R' DR' R DR R' DR' R DR", 'mega')] },
+    ] },
+  ] };
+
+  // ===================== Square-1 =====================
+  T.sq1 = { name: 'Square-1', puz: 'sq1', parts: [
+    { id: 'base', title: 'Conceitos e notação', level: 'Início', steps: [
+      { title: 'Peças e notação', text: '<p>O Square-1 tem 8 cantos (largos), 8 arestas (finas) e a camada do meio, que pode ficar quadrada ou desalinhada. Ele muda de formato: antes de tudo é preciso voltar ao formato de cubo.</p><p><b>(x, y)</b> gira a camada de cima x passos e a de baixo y passos (cada passo = 30°, positivo no sentido horário). <b>/</b> é a “barra”: gira a metade da direita meia volta. Nos desenhos, a linha vermelha tracejada marca onde passa a barra; a camada de baixo aparece como vista de baixo.</p>' },
+    ] },
+    { id: 'ini', title: 'Método iniciante', level: 'Iniciante', steps: [
+      { title: '1a. Formato: estrela', text: '<p>Leve os cantos para uma mesma camada: deixe um canto da camada de baixo do lado direito e arestas da camada de cima do lado direito, faça a barra para trocar e repita. Quando uma camada tiver <b>6 cantos</b> (a “estrela”), a outra fica com 2 cantos e 8 arestas. Segure a estrela em cima.</p>' },
+      { title: '1b. Da estrela ao cubo', text: '<p>Conte quantas arestas ficam entre os dois cantos da camada de baixo (pelo lado menor) e use o caso certo, girando as camadas até ficarem exatamente como no desenho antes de começar.</p>', items: MDATA.SQS.slice().sort((a, b) => a.gap - b.gap).map(s => it(`${s.gap} aresta${s.gap === 1 ? '' : 's'} entre os cantos`, s.seq, 'sq1shape', { shape: s })) },
+      { title: '1c. Meio desalinhado', text: '<p>Se o formato de cubo ficou pronto mas a camada do meio está desalinhada, use este algoritmo (pode deixar para o final).</p>', items: [it('Acertar o meio', '(0,-1) / (6,0) / (6,0) / (0,1)', 'sq1')] },
+      { title: '2. Cantos', text: '<p>Primeiro deixe todos os cantos com a cor de cima na camada de cima: este algoritmo troca um canto de cima com um de baixo. Depois coloque os cantos de cima na ordem certa com o segundo algoritmo, que troca dois cantos de cima (ele também mexe na camada de baixo, que é arrumada nos passos seguintes).</p>', items: [it('Trocar canto de cima com o de baixo', '(0,-4) / (0,3) / (0,1)', 'sq1'), it('Trocar dois cantos de cima', '(1,0) / (0,-3) / (0,3) / (0,-3) / (0,-3) / (0,6) / (-1,0)', 'sq1')] },
+      { title: '3. Arestas nas camadas', text: '<p>Este algoritmo leva uma aresta de cima para baixo e uma de baixo para cima, sem mexer nos cantos. Repita até cada camada ter só as arestas da sua cor.</p>', items: [it('Trocar arestas entre camadas', '(1,0) / (0,-3) / (0,-3) / (-1,-1) / (1,4) / (0,3) / (-1,0)', 'sq1')] },
+      { title: '4. Cantos de baixo', text: '<p>Troca dois cantos vizinhos da camada de baixo (com as arestas junto). Depois de usar, gire a camada de baixo para alinhar.</p>', items: [it('Trocar dois cantos de baixo', '/ (3,-3) / (0,3) / (-3,0) / (3,0) / (-3,0) /', 'sq1')] },
+      { title: '5. Arestas no lugar', text: '<p>Troca um par de arestas em cima e um par embaixo ao mesmo tempo, sem mexer nos cantos. Use com giros de camada antes e depois para escolher quais arestas trocar.</p>', items: [it('Trocar arestas (em cima e embaixo)', '(0,2) / (0,-3) / (1,1) / (-1,2) / (0,-2)', 'sq1')] },
+      { title: '6. Paridade', text: '<p>Se no fim sobrarem só duas arestas de cima trocadas (frente e trás), é a paridade. Faça o algoritmo e volte ao passo 5 se precisar.</p>', items: [it('Paridade', '/ (3,3) / (1,0) / (-2,-2) / (2,0) / (2,2) / (-1,0) / (-3,-3) / (-2,0) / (3,3) / (3,0) / (-1,-1) / (-3,0) / (1,1) / (-4,-3)', 'sq1')] },
+    ] },
+  ] };
+
+  // ===================== Clock =====================
+  const ck = (n, up, wheel, mark, ref) => ({ n, a: '', d: 'clock', clock: { up, wheel, mark, ref } });
+  T.clock = { name: 'Clock', puz: 'clock', parts: [
+    { id: 'base', title: 'Conceitos e notação', level: 'Início', steps: [
+      { title: 'Peças e notação', text: '<p>O Clock tem 9 relógios em cada lado, 4 pinos e 4 rodas nos cantos. Pino <b>para cima</b> (para fora, do seu lado) liga os 4 relógios em volta dele; girar uma roda gira junto todos os relógios ligados. Os relógios dos cantos são os mesmos dos dois lados (giram ao contrário vistos do outro lado).</p><p>Notação da WCA nos embaralhamentos: <b>UR3+</b> = pino de cima à direita para cima e girar 3 horas no sentido horário; <b>ALL2-</b> = todos os pinos para cima e girar 2 horas no anti-horário; <b>y2</b> = virar o Clock para o outro lado.</p>' },
+    ] },
+    { id: 'ini', title: 'Método iniciante (cruz e cantos)', level: 'Iniciante', steps: [
+      { title: '1. Cruz da frente', text: '<p>Nos desenhos: pino amarelo = levantado; bolinha vermelha = roda que você gira; relógios em destaque giram juntos; contorno verde = relógio de referência. Em cada passo, gire a roda até o centro ficar igual ao relógio de referência.</p>', items: [
+        ck('Dois de cima para cima: centro = relógio de baixo do meio', ['UL', 'UR'], 'UL', [0, 1, 2, 3, 4, 5], 7),
+        ck('Dois de baixo para cima: centro = relógio de cima do meio', ['DL', 'DR'], 'DL', [3, 4, 5, 6, 7, 8], 1),
+        ck('Dois da esquerda para cima: centro = relógio da direita', ['UL', 'DL'], 'UL', [0, 1, 3, 4, 6, 7], 5),
+        ck('Dois da direita para cima: centro = relógio da esquerda', ['UR', 'DR'], 'UR', [1, 2, 4, 5, 7, 8], 3)] },
+      { title: '2. Cantos da frente', text: '<p>Para cada canto: levante os três pinos dos <b>outros</b> cantos e gire uma roda até a cruz ficar igual àquele canto (contorno verde). No fim, tudo da frente mostra a mesma hora.</p>', items: [
+        ck('Canto de cima à esquerda', ['UR', 'DL', 'DR'], 'UR', [1, 2, 3, 4, 5, 6, 7, 8], 0), ck('Canto de cima à direita', ['UL', 'DL', 'DR'], 'UL', [0, 1, 3, 4, 5, 6, 7, 8], 2),
+        ck('Canto de baixo à esquerda', ['UL', 'UR', 'DR'], 'UL', [0, 1, 2, 3, 4, 5, 7, 8], 6), ck('Canto de baixo à direita', ['UL', 'UR', 'DL'], 'UL', [0, 1, 2, 3, 4, 5, 6, 7], 8)] },
+      { title: '3. Tudo para 12', text: '<p>Levante os 4 pinos e gire até a frente inteira mostrar 12 horas.</p>', items: [ck('Quatro pinos para cima', ['UL', 'UR', 'DL', 'DR'], 'UL', [0, 1, 2, 3, 4, 5, 6, 7, 8])] },
+      { title: '4. Verso', text: '<p>Vire o Clock (y2). Os cantos já mostram 12. Repita os passos 1, 2 e 3 deste lado: cruz com pinos dois a dois, cantos com três pinos e, por fim, os quatro pinos para cima até tudo mostrar 12. A frente não se desfaz, porque você sempre gira rodas de pinos levantados do lado que está olhando.</p>' },
+    ] },
+  ] };
+  return { T, order: ['333', '222', '444', '555', '666', '777', 'pyra', 'skewb', 'mega', 'sq1', 'clock'] };
+})();
+if (typeof module !== 'undefined') module.exports = MAN;
+
+</script>
+<script>
+// Abas Resolver e Manuais (e navegação entre abas).
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const inv = a => a.split(' ').filter(Boolean).reverse().map(R3D.inverseTok);
+  const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+  // ---------------- abas ----------------
+  const TABS = { timer: ['hero', 'tempos', 'ajustes', 'rodape'], solve: ['resolver', 'resolver2'], man: ['manuais', 'manuais2'] };
+  let tab = 'timer';
+  const setTab = (t, push) => {
+    tab = t; document.body.dataset.tab = t;
+    for (const [k, ids] of Object.entries(TABS)) ids.forEach(id => { const el = $(id); if (el) el.hidden = k !== t; });
+    document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.t === t ? 'page' : 'false'));
+    if (t === 'solve') initSolve();
+    if (t === 'man') initMan();
+    window.scrollTo(0, 0);
+    lsSet('cronoemb-tab', t);
+  };
+  document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => setTab(b.dataset.t)));
+
+  // ---------------- utilidades de cubo ----------------
+  const C3 = PUZ.cube(3), C2 = PUZ.cube(2);
+  const NET3 = (() => { const ids = C3.ST.map((_, i) => i), n = C3.net(ids), m = {}; for (const f of 'URFDLB') n[f].forEach((id, k) => { m[f + k] = id; }); return m; })();
+  const NET2 = (() => { const ids = C2.ST.map((_, i) => i), n = C2.net(ids), m = {}; for (const f of 'URFDLB') n[f].forEach((id, k) => { m[f + k] = id; }); return m; })();
+  const fromNet = (N, net) => { const M = N === 3 ? NET3 : NET2, st = new Array(6 * N * N); for (const f of 'URFDLB') for (let k = 0; k < N * N; k++) st[M[f + k]] = net[f][k]; return st; };
+  const toNet = (N, st) => (N === 3 ? C3 : C2).net(st);
+  const net2to3 = net2 => { const o = {}; for (const f of 'URFDLB') { const a = Array(9).fill('X'); [0, 2, 6, 8].forEach((k, j) => { a[k] = net2[f][j]; }); a[4] = f; o[f] = a; } return o; };
+  // facelets -> peças (convenção de Kociemba)
+  const FI = { U: 0, R: 1, F: 2, D: 3, L: 4, B: 5 };
+  const f1 = s => FI[s[0]] * 9 + (+s[1] - 1);
+  const CF = [['U9', 'R1', 'F3'], ['U7', 'F1', 'L3'], ['U1', 'L1', 'B3'], ['U3', 'B1', 'R3'], ['D3', 'F9', 'R7'], ['D1', 'L9', 'F7'], ['D7', 'B9', 'L7'], ['D9', 'R9', 'B7']].map(a => a.map(f1));
+  const EF = [['U6', 'R2'], ['U8', 'F2'], ['U4', 'L2'], ['U2', 'B2'], ['D6', 'R8'], ['D2', 'F8'], ['D4', 'L8'], ['D8', 'B8'], ['F6', 'R4'], ['F4', 'L6'], ['B6', 'L4'], ['B4', 'R6']].map(a => a.map(f1));
+  const CC = ['URF', 'UFL', 'ULB', 'UBR', 'DFR', 'DLF', 'DBL', 'DRB'], EC = ['UR', 'UF', 'UL', 'UB', 'DR', 'DF', 'DL', 'DB', 'FR', 'FL', 'BL', 'BR'];
+  function cubieOf(net, withEdges = true) { // devolve {c} ou {err:[...]}
+    const fl = ['U', 'R', 'F', 'D', 'L', 'B'].flatMap(f => net[f]);
+    const c = { cp: [], co: [], ep: [], eo: [] }, err = [];
+    for (let i = 0; i < 8; i++) {
+      const cols = CF[i].map(k => fl[k]); const o = [0, 1, 2].filter(k => 'UD'.includes(cols[k]));
+      if (o.length !== 1) { err.push('canto'); continue; }
+      const a = cols[(o[0] + 1) % 3], b = cols[(o[0] + 2) % 3], j = CC.findIndex(x => x[0] === cols[o[0]] && x[1] === a && x[2] === b);
+      if (j < 0) { err.push('canto'); continue; } c.cp[i] = j; c.co[i] = o[0];
+    }
+    if (withEdges) for (let i = 0; i < 12; i++) {
+      const a = fl[EF[i][0]], b = fl[EF[i][1]]; let j = EC.indexOf(a + b);
+      if (j >= 0) { c.ep[i] = j; c.eo[i] = 0; } else { j = EC.indexOf(b + a); if (j < 0) { err.push('aresta'); continue; } c.ep[i] = j; c.eo[i] = 1; }
+    }
+    return { c, err };
+  }
+  const parity = a => { let p = 0; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) if (a[j] < a[i]) p ^= 1; return p; };
+  const COLNAME = { U: 'branco', D: 'amarelo', F: 'verde', B: 'azul', R: 'vermelho', L: 'laranja' };
+  function validateCube(N, net) {
+    const msgs = [], need = N * N, cnt = {};
+    for (const f of 'URFDLB') for (const c of net[f]) cnt[c] = (cnt[c] || 0) + 1;
+    if (cnt.X) msgs.push(`Faltam pintar ${cnt.X} adesivo${cnt.X > 1 ? 's' : ''}.`);
+    for (const c of 'UDFBRL') if ((cnt[c] || 0) !== need && !cnt.X) msgs.push(`O ${COLNAME[c]} aparece ${cnt[c] || 0} vez${(cnt[c] || 0) === 1 ? '' : 'es'}; deveriam ser ${need}.`);
+    if (msgs.length) return msgs;
+    const net3 = N === 3 ? net : net2to3(net);
+    const { c, err } = cubieOf(net3, N === 3);
+    if (err.length) { const nc = err.filter(e => e === 'canto').length, ne = err.length - nc; if (nc) msgs.push(`${nc} canto${nc > 1 ? 's têm' : ' tem'} uma combinação de cores que não existe (confira as cores e a ordem delas).`); if (ne) msgs.push(`${ne} aresta${ne > 1 ? 's têm' : ' tem'} cores que não existem juntas.`); return msgs; }
+    if (new Set(c.cp).size !== 8) msgs.push('Há cantos repetidos: duas peças com as mesmas cores.');
+    if (N === 3 && new Set(c.ep).size !== 12) msgs.push('Há arestas repetidas: duas peças com as mesmas cores.');
+    if (msgs.length) return msgs;
+    if (c.co.reduce((a, b) => a + b, 0) % 3) msgs.push('Um canto está girado (as cores estão certas, mas viradas). Esse estado não sai girando as faces: confira o canto ou desmonte e recoloque.');
+    if (N === 3 && c.eo.reduce((a, b) => a + b, 0) % 2) msgs.push('Uma aresta está invertida. Confira as cores dela.');
+    if (N === 3 && parity(c.cp) !== parity(c.ep)) msgs.push('Duas peças estão trocadas entre si (paridade). Confira se pintou duas peças trocadas.');
+    return msgs;
+  }
+
+  // ---------------- Pyraminx: mapa PYRA -> geo ----------------
+  let GP = null, PYMAP = null, PYBASE = null;
+  const pyraGeo = () => {
+    if (GP) return GP;
+    GP = GEO.pyraminx(); const V = GEO.vec, FK = ['B', 'R', 'L', 'U'], VV = PYRA.V;
+    const bary = (c, vs) => { const det = V.dot(vs[0], V.cross(vs[1], vs[2])); return [V.dot(c, V.cross(vs[1], vs[2])) / det, V.dot(vs[0], V.cross(c, vs[2])) / det, V.dot(vs[0], V.cross(vs[1], c)) / det]; };
+    PYMAP = GP.stickers.map(s => { const k = FK[s.face], names = ['U', 'R', 'B', 'L'].filter(x => x !== k), w = bary(s.c, names.map(n => VV[n])); const idx = [0, 1, 2].sort((a, b) => w[b] - w[a]);
+      let type, a = names[idx[0]], b = null; if (w[idx[0]] > 0.7) type = 'tip'; else if (w[idx[0]] > 0.5) type = 'ctr'; else { type = 'edge'; b = names[idx[1]]; }
+      return PYRA.ST.findIndex(t => t.face === k && t.type === type && (type !== 'edge' ? t.a === a : (t.a === a && t.b === b) || (t.a === b && t.b === a))); });
+    const up = V.unit([1, 1, 1]), nF = [1, -1, 1], f = V.unit(V.sub(nF, V.mul(up, V.dot(nF, up)))), r = V.cross(up, f);
+    PYBASE = v => [V.dot(v, r), V.dot(v, up), V.dot(v, f)];
+    return GP;
+  };
+  const geoFromPyra = st => { pyraGeo(); const FK = { B: 0, R: 1, L: 2, U: 3 }; return PYMAP.map(j => FK[st[j]]); };
+
+  // ---------------- 3D: criação de visualizadores ----------------
+  const MEGA_COLORS = (() => { const c = ['#ffffff', '#1fa64a', '#d62828', '#1f6fd6', '#f2d22e', '#8e44ad', '#9be35a', '#ff9ec7', '#f5e6a8', '#7fd3f7', '#f08a1c', '#8c8c8c']; c[0] = '#9aa0a8'; c[11] = '#ffffff'; return c; })();
+  let GSK = null, GMG = null;
+  const adapterFor = puz => {
+    if (/^\d{3}$/.test(puz)) return R3D.cubeAdapter(+puz[0]);
+    if (puz === 'pyra') { const P = pyraGeo(); return R3D.geoAdapter(P, P.colors); }
+    if (puz === 'skewb') { GSK = GSK || GEO.skewb(); return R3D.geoAdapter(GSK, GSK.colors); }
+    if (puz === 'mega') { GMG = GMG || GEO.megaminx(); return R3D.geoAdapter(GMG, MEGA_COLORS); }
+    return null;
+  };
+  const viewOpts = puz => puz === 'pyra' ? { baseRot: (pyraGeo(), PYBASE), yaw: -0.82, pitch: 0.42 } : puz === 'mega' ? { yaw: -0.3, pitch: 0.75 } : {};
+
+  // controles comuns do reprodutor
+  function wirePlayer(root, player, onPos) {
+    const q = s => root.querySelector(s);
+    const upd = ({ pos, total, playing }) => {
+      q('[data-a=play]').textContent = playing ? '❚❚' : '▶'; q('[data-a=play]').setAttribute('aria-label', playing ? 'Pausar' : 'Reproduzir');
+      q('[data-a=back]').disabled = pos <= 0; q('[data-a=fwd]').disabled = pos >= total; q('[data-a=reset]').disabled = pos <= 0 && !playing;
+      q('.cnt').textContent = `${pos} / ${total}`; if (onPos) onPos(pos);
+    };
+    player.on(upd);
+    q('[data-a=play]').onclick = () => player.playing ? player.pause() : player.play();
+    q('[data-a=back]').onclick = () => { player.pause(); player.back(); };
+    q('[data-a=fwd]').onclick = () => { player.pause(); player.fwd(); };
+    q('[data-a=reset]').onclick = () => player.reset();
+    const sp = q('[data-a=speed]'); sp.onchange = () => { player.speed = +sp.value; };
+    upd({ pos: player.pos, total: player.total, playing: false });
+  }
+  const controlsHTML = () => `<div class="pctl"><button class="btn" data-a="reset" aria-label="Voltar ao início">⏮</button><button class="btn" data-a="back" aria-label="Movimento anterior">‹</button><button class="btn pri" data-a="play" aria-label="Reproduzir">▶</button><button class="btn" data-a="fwd" aria-label="Próximo movimento">›</button><select data-a="speed" aria-label="Velocidade"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="3.5">3,5×</option></select><span class="cnt"></span></div>`;
+
+  // ================= RESOLVER =================
+  const SV = { puz: '333', mode: 'ini', net: null, pyr: null, color: 'U', viewer: null, player: null, stages: null };
+  const SOLV_PUZ = [['333', '3x3'], ['222', '2x2'], ['pyra', 'Pyraminx']];
+  const PAL = { cube: [['U', '#ffffff', 'Branco'], ['D', '#ffd500', 'Amarelo'], ['F', '#00a651', 'Verde'], ['B', '#1e5bd8', 'Azul'], ['R', '#d81b2a', 'Vermelho'], ['L', '#ff7a00', 'Laranja']],
+    pyra: [['B', '#00a651', 'Verde'], ['R', '#d81b2a', 'Vermelho'], ['L', '#1e5bd8', 'Azul'], ['U', '#ffd500', 'Amarelo']] };
+  let solveInit = false;
+  const solvedNet = N => { const o = {}; for (const f of 'URFDLB') o[f] = Array(N * N).fill(f); return o; };
+  function initSolve() {
+    if (solveInit) return; solveInit = true;
+    const saved = lsGet('cronoemb-resolver');
+    if (saved && saved.puz) { SV.puz = saved.puz; SV.mode = saved.mode || 'ini'; SV.net = saved.net; SV.pyr = saved.pyr; }
+    $('svPuz').innerHTML = SOLV_PUZ.map(([k, n]) => `<button type="button" data-k="${k}" aria-pressed="${k === SV.puz}">${n}</button>`).join('');
+    $('svPuz').onclick = e => { const b = e.target.closest('button'); if (!b) return; SV.puz = b.dataset.k; SV.net = null; SV.pyr = null; SV.color = SV.puz === 'pyra' ? 'B' : 'U'; renderSolve(); };
+    $('svModo').onchange = e => { SV.mode = e.target.value; save(); };
+    $('svDoScr').onclick = fromScramble; $('svSolved').onclick = () => { setSolved(); renderEditor(); };
+    $('svClear').onclick = () => { if (SV.puz === 'pyra') SV.pyr = PYRA.ST.map(s => s.type === 'tip' ? 'X' : 'X'); else { const N = SV.puz === '333' ? 3 : 2; SV.net = {}; for (const f of 'URFDLB') SV.net[f] = Array(N * N).fill('X'); if (N === 3) for (const f of 'URFDLB') SV.net[f][4] = f; } renderEditor(); };
+    $('svRand').onclick = () => { randomState(); renderEditor(); };
+    $('svGo').onclick = doSolve;
+    renderSolve();
+  }
+  const save = () => lsSet('cronoemb-resolver', { puz: SV.puz, mode: SV.mode, net: SV.net, pyr: SV.pyr });
+  function setSolved() { if (SV.puz === 'pyra') SV.pyr = PYRA.solved(); else SV.net = solvedNet(SV.puz === '333' ? 3 : 2); }
+  function randomState() {
+    const R = n => PUZ.randInt(n);
+    if (SV.puz === 'pyra') { const mv = ['U', "U'", 'L', "L'", 'R', "R'", 'B', "B'", 'u', "u'", 'l', "l'", 'r', "r'", 'b', "b'"]; SV.pyr = PYRA.apply(PYRA.solved(), Array.from({ length: 25 }, () => mv[R(mv.length)])); return; }
+    const N = SV.puz === '333' ? 3 : 2, C = N === 3 ? C3 : C2, F = N === 3 ? 'URFDLB' : 'RUF';
+    SV.net = toNet(N, C.apply(C.solved(), Array.from({ length: 30 }, () => F[R(F.length)] + ['', '2', "'"][R(3)])));
+  }
+  function fromScramble() {
+    const T = window.TIMER; const msg = $('svMsg');
+    if (!T || !T.scr) { msg.innerHTML = '<p>Não há embaralhamento no cronômetro.</p>'; return; }
+    const want = SV.puz === 'pyra' ? 'pyra' : SV.puz;
+    if (T.puz !== want) { msg.innerHTML = `<p>O cronômetro está no ${esc(T.puzName || T.puz)}. Escolha o mesmo quebra-cabeça lá ou aqui.</p>`; return; }
+    try {
+      if (SV.puz === 'pyra') SV.pyr = PYRA.apply(PYRA.solved(), T.scr.trim().split(/\s+/));
+      else { const N = SV.puz === '333' ? 3 : 2, C = N === 3 ? C3 : C2; SV.net = toNet(N, C.apply(C.solved(), T.scr.trim().split(/\s+/).filter(Boolean))); }
+      msg.innerHTML = '<p class="ok">Cores copiadas do embaralhamento atual.</p>';
+    } catch (e) { msg.innerHTML = '<p>Esse embaralhamento não pode ser copiado (use um tipo comum).</p>'; }
+    renderEditor();
+  }
+  function renderSolve() {
+    $('svPuz').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === SV.puz));
+    $('svModoBox').hidden = SV.puz === 'pyra';
+    $('svModo').value = SV.mode;
+    if (SV.puz === 'pyra' ? !SV.pyr : !SV.net || SV.net.U.length !== (SV.puz === '333' ? 9 : 4)) setSolved();
+    if (SV.puz !== 'pyra') SV.color = PAL.cube.some(p => p[0] === SV.color) ? SV.color : 'U'; else SV.color = PAL.pyra.some(p => p[0] === SV.color) ? SV.color : 'B';
+    $('svResult').hidden = true; $('svMsg').innerHTML = '';
+    renderEditor();
+  }
+  function renderPalette() {
+    const pal = SV.puz === 'pyra' ? PAL.pyra : PAL.cube;
+    const cnt = {}; const all = SV.puz === 'pyra' ? SV.pyr : Object.values(SV.net).flat();
+    all.forEach(c => { cnt[c] = (cnt[c] || 0) + 1; });
+    const need = SV.puz === '333' ? 9 : SV.puz === '222' ? 4 : 9;
+    $('svPal').innerHTML = pal.map(([k, col, nm]) => `<button type="button" data-c="${k}" aria-pressed="${SV.color === k}" aria-label="${nm}"><i style="background:${col}"></i><span>${nm}</span><b class="${(cnt[k] || 0) === need ? 'ok' : (cnt[k] || 0) > need ? 'bad' : ''}">${cnt[k] || 0}/${need}</b></button>`).join('');
+    $('svPal').onclick = e => { const b = e.target.closest('button'); if (!b) return; SV.color = b.dataset.c; renderPalette(); };
+  }
+  function renderEditor() {
+    save(); renderPalette();
+    const box = $('svNet');
+    if (SV.puz === 'pyra') {
+      const { vb, body } = PUZ.pyraSVG(SV.pyr.map(c => c === 'X' ? 'B' : c));
+      // marcar triângulos: os 4 primeiros polígonos são o corpo; depois vêm os adesivos na ordem de PYRA.ST
+      let k = -4; const html = body.replace(/<polygon /g, () => { k++; return k > 0 ? `<polygon data-i="${k - 1}" ` : '<polygon '; });
+      box.innerHTML = `<svg viewBox="${vb}" class="pnet" role="img" aria-label="Pyraminx planificado para pintar">${html}</svg>`;
+      box.querySelectorAll('polygon[data-i]').forEach(pg => { const i = +pg.dataset.i; if (SV.pyr[i] === 'X') { pg.setAttribute('fill', '#3b404b'); pg.setAttribute('stroke', '#3b404b'); } });
+      box.onclick = e => { const pg = e.target.closest('polygon[data-i]'); if (!pg) return; SV.pyr[+pg.dataset.i] = SV.color; renderEditor(); };
+      $('svHint').textContent = 'Segure com o amarelo embaixo e o verde na frente. O triângulo do meio é a frente; os outros são as faces ao redor, como se o Pyraminx fosse aberto.';
+      return;
+    }
+    const N = SV.puz === '333' ? 3 : 2, g = 0.18, P = N + g * 2 + 0.1;
+    const pos = { U: [P, 0], L: [0, P], F: [P, P], R: [2 * P, P], B: [3 * P, P], D: [P, 2 * P] };
+    const out = [];
+    for (const f of 'ULFRBD') {
+      const [ox, oy] = pos[f];
+      out.push(`<rect x="${ox - 0.06}" y="${oy - 0.06}" width="${N + 0.12}" height="${N + 0.12}" rx="0.2" fill="#0b0d11"/>`);
+      SV.net[f].forEach((c, k) => {
+        const r = Math.floor(k / N), cc = k % N, fixed = N === 3 && k === 4;
+        out.push(`<rect data-f="${f}" data-k="${k}" ${fixed ? 'data-fixed="1"' : ''} x="${ox + cc + 0.06}" y="${oy + r + 0.06}" width="0.88" height="0.88" rx="0.14" fill="${DIAG.COL[c] || DIAG.COL.X}"/>`);
+        if (fixed) out.push(`<text x="${ox + cc + 0.5}" y="${oy + r + 0.62}" text-anchor="middle" font-size="0.32" fill="${c === 'U' || c === 'D' ? '#333' : '#fff'}">${f}</text>`);
+      });
+    }
+    box.innerHTML = `<svg viewBox="-0.1 -0.1 ${4 * P + 0.1} ${3 * P + 0.1}" class="cnet" role="img" aria-label="Cubo planificado para pintar">${out.join('')}</svg>`;
+    box.onclick = e => { const r = e.target.closest('rect[data-f]'); if (!r || r.dataset.fixed) return; SV.net[r.dataset.f][+r.dataset.k] = SV.color; renderEditor(); };
+    $('svHint').textContent = N === 3 ? 'Segure com o branco em cima e o verde na frente (os centros já estão pintados). Toque numa cor da paleta e depois nos adesivos. A face de baixo (D) aparece como se você olhasse por baixo, com a frente em cima.' : 'Segure com o branco em cima e o verde na frente. Toque numa cor e depois nos adesivos. A face de baixo (D) aparece como se você olhasse por baixo, com a frente em cima.';
+  }
+  async function doSolve() {
+    const msg = $('svMsg'); msg.innerHTML = '';
+    const go = $('svGo'); go.disabled = true; go.textContent = 'Calculando…';
+    try {
+      let adapter, start, stages;
+      if (SV.puz === 'pyra') {
+        const cnt = {}; SV.pyr.forEach(c => { cnt[c] = (cnt[c] || 0) + 1; });
+        const errs = []; if (cnt.X) errs.push(`Faltam pintar ${cnt.X} triângulo${cnt.X > 1 ? 's' : ''}.`);
+        for (const [k, , nm] of PAL.pyra) if (!cnt.X && (cnt[k] || 0) !== 9) errs.push(`O ${nm.toLowerCase()} aparece ${cnt[k] || 0} vezes; deveriam ser 9.`);
+        if (errs.length) throw { user: errs };
+        // pontas e centros: cada peça precisa ter as 3 cores das faces em volta do vértice
+        const r = await window.WORK({ kind: 'solvePyra', st: SV.pyr });
+        const res = r.res; if (!res || res.error) throw { user: ['Essa combinação de cores não existe num Pyraminx: ' + (res ? res.error : 'erro') + '. Confira as peças.'] };
+        adapter = adapterFor('pyra'); start = geoFromPyra(SV.pyr);
+        stages = [];
+        if (res.tips.length) stages.push({ title: 'Pontas', text: 'Gire as pontas até combinarem com o centro logo abaixo.', moves: res.tips });
+        stages.push({ title: 'Resto do Pyraminx', text: `Solução mais curta possível para centros e arestas (${res.moves.length} movimento${res.moves.length === 1 ? '' : 's'}).`, moves: res.moves });
+      } else {
+        const N = SV.puz === '333' ? 3 : 2;
+        const errs = validateCube(N, SV.net); if (errs.length) throw { user: errs };
+        adapter = adapterFor(SV.puz); start = fromNet(N, SV.net);
+        if (N === 3) {
+          if (SV.mode === 'ini') stages = BEGIN.solve333(start).stages;
+          else { const { c } = cubieOf(SV.net); const r = await window.WORK({ kind: 'solve333', cube: c }); if (!r.sol && r.sol !== '') throw { user: ['Não consegui calcular a solução. Confira as cores.'] };
+            const mv = r.sol.trim().split(/\s+/).filter(Boolean); stages = [{ title: 'Solução mais curta', text: `${mv.length} movimentos (algoritmo de duas fases de Kociemba).`, moves: mv }]; }
+        } else {
+          const st3 = fromNet(3, net2to3(SV.net));
+          if (SV.mode === 'ini') stages = BEGIN.solve222(st3).stages;
+          else {
+            let rot = null, rst = null; for (const r of BEGIN.ROTS) { const t = C3.apply(st3, r.split(' ').filter(Boolean)); const c = BEGIN.cornerCols(t, 'D', 'B', 'L'); if (c[0] === 'D' && c[1] === 'B' && c[2] === 'L') { rot = r; rst = t; break; } }
+            if (rot === null) throw { user: ['Não achei o canto amarelo-azul-laranja. Confira as cores.'] };
+            const { c } = cubieOf(C3.net(rst), false); const [p, o] = SOLVER.coord2(c);
+            const r = await window.WORK({ kind: 'solve222', p, o }); if (r.sol == null) throw { user: ['Estado impossível. Confira as cores.'] };
+            const mv = r.sol.trim().split(/\s+/).filter(Boolean);
+            stages = []; if (rot) stages.push({ title: 'Segure o cubo', text: 'Gire o cubo inteiro para o canto amarelo-azul-laranja ficar embaixo, atrás, à esquerda.', moves: rot.split(' ') });
+            stages.push({ title: 'Solução mais curta', text: `${mv.length} movimento${mv.length === 1 ? '' : 's'} — o menor número possível.`, moves: mv });
+          }
+        }
+      }
+      if (!stages.some(s => s.moves.length)) { msg.innerHTML = '<p class="ok">Já está resolvido.</p>'; $('svResult').hidden = true; return; }
+      showSolution(adapter, start, stages);
+    } catch (e) {
+      if (e && e.user) msg.innerHTML = '<ul>' + e.user.map(m => `<li>${esc(m)}</li>`).join('') + '</ul>';
+      else { msg.innerHTML = '<p>Algo deu errado ao calcular. Confira as cores e tente de novo.</p>'; console.error(e); }
+    } finally { go.disabled = false; go.textContent = 'Resolver'; }
+  }
+  function showSolution(adapter, start, stages) {
+    $('svResult').hidden = false;
+    const cv = $('svCanvas');
+    SV.viewer = R3D.Viewer(cv, adapter, viewOpts(SV.puz));
+    SV.player = R3D.Player(SV.viewer);
+    const toks = stages.flatMap(s => s.moves);
+    SV.player.load(start, toks);
+    SV.stages = stages;
+    let gi = 0;
+    const realMoves = toks.filter(t => !/^[xyz]/.test(t)).length;
+    $('svSum').textContent = `${realMoves} movimentos${stages.length > 1 ? ` em ${stages.length} etapas` : ''}${toks.length > realMoves ? ' (mais giros do cubo inteiro)' : ''}.`;
+    $('svSteps').innerHTML = stages.map((s, si) => `<li><h4>${esc(s.title)}</h4><p>${esc(s.text || '')}</p><div class="mvs">${s.moves.map(m => `<button type="button" data-i="${gi++}" class="${/^[xyz]/.test(m) ? 'rot' : ''}">${esc(m)}</button>`).join('') || '<span class="muted">nada a fazer</span>'}</div></li>`).join('');
+    $('svSteps').onclick = e => { const b = e.target.closest('button[data-i]'); if (!b) return; SV.player.jump(+b.dataset.i); };
+    const btns = [...$('svSteps').querySelectorAll('button[data-i]')];
+    wirePlayer($('svCtl'), SV.player, pos => {
+      btns.forEach((b, i) => { b.classList.toggle('done', i < pos); b.classList.toggle('cur', i === pos); });
+      const cur = btns[Math.min(pos, btns.length - 1)]; const li = cur && cur.closest('li');
+      document.querySelectorAll('#svSteps li').forEach(x => x.classList.toggle('on', x === li && pos < btns.length));
+      $('svNow').textContent = pos >= btns.length ? 'Resolvido!' : `Próximo: ${toks[pos]}`;
+    });
+    $('svResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ================= MANUAIS =================
+  let manInit = false; const MS = { puz: '333', q: '' };
+  const strip = s => s.replace(/<[^>]+>/g, ' ');
+  const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  function initMan() {
+    if (manInit) return; manInit = true;
+    const saved = lsGet('cronoemb-manual'); if (saved && MAN.T[saved]) MS.puz = saved;
+    $('mnPuz').innerHTML = MAN.order.map(k => `<button type="button" data-k="${k}" aria-pressed="${k === MS.puz}">${esc(MAN.T[k].name.replace('Cubo ', ''))}</button>`).join('');
+    $('mnPuz').onclick = e => { const b = e.target.closest('button'); if (!b) return; MS.puz = b.dataset.k; lsSet('cronoemb-manual', MS.puz); $('mnBusca').value = ''; MS.q = ''; renderMan(); };
+    let t = 0; $('mnBusca').oninput = e => { clearTimeout(t); t = setTimeout(() => { MS.q = e.target.value.trim(); renderMan(); }, 160); };
+    $('mnOut').onclick = e => { const b = e.target.closest('button[data-v3]'); if (b) open3D(b.dataset.p, +b.dataset.v3); const j = e.target.closest('[data-jump]'); if (j) { MS.puz = j.dataset.jump; $('mnBusca').value = ''; MS.q = ''; renderMan(); } };
+    renderMan();
+  }
+  const ITEMS = []; // registro de itens para o 3D
+  function itemHTML(pk, item) {
+    const id = ITEMS.push({ pk, item }) - 1;
+    const can3d = item.a && adapterFor(MAN.T[pk].puz) !== null;
+    const wide = ['pyra', 'skewb', 'sq1'].includes(MAN.T[pk].puz) ? ' wide' : '';
+    return `<article class="it"><div class="dgm${wide}" data-dg="${id}" aria-hidden="true"></div><div class="itx"><h5>${esc(item.n)}</h5>${item.a ? `<p class="alg">${esc(item.a)}</p>` : ''}${item.alts && item.alts.length ? `<p class="alts">${item.alts.map(esc).join('<br>')}</p>` : ''}${item.t ? `<p class="muted">${esc(item.t)}</p>` : ''}${can3d ? `<button type="button" class="btn sm" data-v3="${id}" data-p="${pk}">Ver em 3D</button>` : ''}</div></article>`;
+  }
+  function stepHTML(pk, st, open) {
+    return `<details class="mstep" ${open ? 'open' : ''}><summary>${esc(st.title)}${st.items && st.items.length ? `<span class="nb">${st.items.length}</span>` : ''}</summary>${st.text || ''}${st.items && st.items.length ? `<div class="its">${st.items.map(i => itemHTML(pk, i)).join('')}</div>` : ''}</details>`;
+  }
+  function renderMan() {
+    ITEMS.length = 0;
+    $('mnPuz').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', !MS.q && b.dataset.k === MS.puz));
+    const out = $('mnOut');
+    if (MS.q) {
+      const words = norm(MS.q).split(/\s+/).filter(Boolean); let html = '', total = 0;
+      for (const pk of MAN.order) { const P = MAN.T[pk];
+        for (const part of P.parts) for (const st of part.steps) {
+          const ctx = norm([P.name, part.title, st.title, strip(st.text || '')].join(' '));
+          const items = (st.items || []).filter(i => { const s = norm([ctx, i.n, i.a || '', (i.alts || []).join(' ')].join(' ')); return words.every(w => s.includes(w)); });
+          const stepHit = words.every(w => ctx.includes(w));
+          if (!items.length && !stepHit) continue;
+          total += Math.max(items.length, 1);
+          html += `<section class="hit"><p class="crumb"><button type="button" data-jump="${pk}">${esc(P.name)}</button> › ${esc(part.title)}</p>${stepHTML(pk, { ...st, items: items.length ? items : st.items }, true)}</section>`;
+          if (total > 150) break;
+        }
+      }
+      out.innerHTML = html ? `<p class="muted">Resultados para “${esc(MS.q)}”.</p>` + html : `<p class="muted">Nada encontrado para “${esc(MS.q)}”. Tente o nome de um caso (por exemplo “T-perm”, “Sune”, “OLL 27”, “paridade”) ou parte de um algoritmo.</p>`;
+    } else {
+      const P = MAN.T[MS.puz];
+      out.innerHTML = `<h2 class="mt">${esc(P.name)}</h2>` + P.parts.map((part, pi) => `<section class="part"><div class="ph"><h3>${esc(part.title)}</h3><span class="lvl">${esc(part.level)}</span></div>${part.steps.map((st, si) => stepHTML(MS.puz, st, pi === 0 && si === 0)).join('')}</section>`).join('');
+    }
+    lazyDiagrams();
+  }
+  let io = null;
+  function lazyDiagrams() {
+    const els = document.querySelectorAll('#mnOut .dgm[data-dg]');
+    if (!('IntersectionObserver' in window)) { els.forEach(drawDiag); return; }
+    if (io) io.disconnect();
+    io = new IntersectionObserver(ents => ents.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); drawDiag(e.target); } }), { rootMargin: '300px' });
+    els.forEach(el => io.observe(el));
+  }
+  // diagramas
+  const caseState = (pk, item) => {
+    const P = MAN.T[pk], puz = P.puz;
+    if (/^\d{3}$/.test(puz)) {
+      const N = +puz[0], C = PUZ.cube(N);
+      const base0 = item.d === 'move' || item.d === 'isoN' ? C.solved() : C.apply(C.solved(), ['z2']);
+      if (item.d === 'move') return { N, C, base: base0, st: C.apply(base0, item.a.split(' ')), start: base0 };
+      // o caso aparece na orientação normal: escolher o giro do cubo inteiro que mais combina com o resolvido
+      const st = bestRot(s => C.apply(base0, [...s, ...inv(item.a)]), base0, ROT24);
+      return { N, C, base: base0, st, start: st };
+    }
+    if (puz === 'pyra') return { st: PYRA.apply(PYRA.solved(), inv(item.a)), geo: () => { const G = pyraGeo(); return G.apply(G.solved(), inv(item.a)); } };
+    if (puz === 'skewb') { GSK = GSK || GEO.skewb(); const S = GSK.solved(); return { st: bestRot(s => GSK.apply(S, [...s, ...inv(item.a)]), S, ROT24) }; }
+    if (puz === 'mega') { GMG = GMG || GEO.megaminx(); return { st: GMG.apply(GMG.solved(), inv(item.a)) }; }
+    return {};
+  };
+  const ROT24 = (() => { const out = []; for (const b of ['', 'x', 'x2', "x'", 'z', "z'"]) for (const y of ['', 'y', 'y2', "y'"]) out.push([b, y].filter(Boolean)); return out; })();
+  // aplica cada giro inicial possível e fica com o estado que mais se parece com o resolvido (empate: sem giro)
+  const bestRot = (mk, ref, rots) => { let best = null, bs = -1; for (const r of rots) { const t = mk(r); let s = 0; for (let i = 0; i < t.length; i++) if (t[i] === ref[i]) s++; if (s > bs) { bs = s; best = t; } } return best; };
+  const sq1Inv = a => SQ1.parse(a).reverse().map(t => t === '/' ? '/' : [-t[0], -t[1]]);
+  function drawDiag(el) {
+    const { pk, item } = ITEMS[+el.dataset.dg]; const puz = MAN.T[pk].puz; let svg = '';
+    try {
+      if (/^\d{3}$/.test(puz)) {
+        const { N, C, base, st } = caseState(pk, item);
+        const maskPieces = (s, keep) => { const o = s.slice(), M = N - 1, byPos = {}; C.ST.forEach(([p], i) => { (byPos[p.join(',')] = byPos[p.join(',')] || []).push(i); });
+          for (const [k, arr] of Object.entries(byPos)) { const v = k.split(',').map(Number); if (v[1] !== M) continue; const isC = v.filter(x => Math.abs(x) === M).length === 3; if (!keep(isC)) arr.forEach(i => { o[i] = 'X'; }); }
+          return o; };
+        if (item.d === 'move' || item.d === 'iso' || item.d === 'isoN') svg = DIAG.isoCube(N, st);
+        else if (item.d === 'f2l') svg = DIAG.isoCube(N, maskF2L(N, C, st));
+        else if (item.d === 'oll' || item.d === 'topN') { let s = st; if (item.mode === 'edges') s = maskPieces(st, (isC) => !isC); if (item.mode === 'corners') s = maskPieces(st, (isC) => isC); svg = DIAG.topView(N, s, { mode: item.mode === 'oll' || item.d === 'oll' ? 'oll' : 'full', topColor: 'D' }); }
+        else if (item.d === 'top' || item.d === 'pll') {
+          let s = st; if (item.mode === 'edges') s = maskPieces(st, (isC) => !isC); if (item.mode === 'corners') s = maskPieces(st, (isC) => isC);
+          const arrows = N <= 3 ? DIAG.pllArrows(N, st, base, item.mode === 'corners' ? 'corners' : item.mode === 'edges' ? 'edges' : null) : [];
+          svg = DIAG.topView(N, s, { mode: 'full', arrows });
+        }
+      } else if (puz === 'pyra') { const { vb, body } = PUZ.pyraSVG(caseState(pk, item).st); svg = `<svg class="dg" viewBox="${vb}">${body}</svg>`; }
+      else if (puz === 'skewb') { svg = DIAG.skewbNet(GSK || (GSK = GEO.skewb()), caseState(pk, item).st, GSK.colors, item.d === 'skewbC'); }
+      else if (puz === 'mega') { GMG = GMG || GEO.megaminx(); svg = DIAG.geoSVG(GMG, caseState(pk, item).st, MEGA_COLORS, { mat: DIAG.viewMat(0, 1.32) }); }
+      else if (puz === 'sq1') { const st = item.d === 'sq1shape' ? { top: item.shape.top, bot: item.shape.bot, mid: item.shape.mid } : SQ1.apply(SQ1.SOLVED(), sq1Inv(item.a)); svg = DIAG.sq1SVG(st, { shapeOnly: item.d === 'sq1shape' }); }
+      else if (puz === 'clock') svg = DIAG.clockSVG(item.clock);
+    } catch (e) { console.error(e); svg = ''; }
+    el.innerHTML = svg;
+  }
+  function maskF2L(N, C, st) { // cinza nas peças de cima que têm amarelo (camada final)
+    const o = st.slice(), byPos = {}; C.ST.forEach(([p], i) => { (byPos[p.join(',')] = byPos[p.join(',')] || []).push(i); });
+    for (const arr of Object.values(byPos)) if (arr.some(i => st[i] === 'D')) arr.forEach(i => { o[i] = 'X'; });
+    return o;
+  }
+  // modal 3D
+  let dlgViewer = null, dlgPlayer = null;
+  function open3D(pk, id) {
+    const { item } = ITEMS[id]; const puz = MAN.T[pk].puz;
+    const dlg = $('dlg3d'); $('d3Title').textContent = `${MAN.T[pk].name} — ${item.n}`;
+    const toks = item.a.split(' ').filter(Boolean);
+    $('d3Alg').innerHTML = toks.map((t, i) => `<span data-i="${i}">${esc(t)}</span>`).join(' ');
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+    const cv = $('d3Canvas');
+    const ad = adapterFor(puz);
+    dlgViewer = R3D.Viewer(cv, ad, viewOpts(puz));
+    dlgPlayer = R3D.Player(dlgViewer);
+    let start;
+    if (/^\d{3}$/.test(puz)) start = caseState(pk, item).start;
+    else if (puz === 'pyra') start = caseState(pk, item).geo();
+    else start = caseState(pk, item).st;
+    dlgPlayer.load(start, toks);
+    const spans = [...$('d3Alg').querySelectorAll('span')];
+    $('d3Ctl').innerHTML = controlsHTML();
+    wirePlayer($('d3Ctl'), dlgPlayer, pos => spans.forEach((s, i) => { s.className = i < pos ? 'done' : i === pos ? 'cur' : ''; }));
+    setTimeout(() => dlgPlayer.play(), 450);
+  }
+  $('d3Close').onclick = () => { if (dlgPlayer) dlgPlayer.pause(); const d = $('dlg3d'); if (d.close) d.close(); else d.removeAttribute('open'); };
+  $('dlg3d').addEventListener('close', () => { if (dlgPlayer) dlgPlayer.pause(); });
+
+  // controles do resolvedor
+  $('svCtl').innerHTML = controlsHTML();
+  // aba inicial
+  const t0 = lsGet('cronoemb-tab'); setTab(TABS[t0] ? t0 : 'timer');
+})();
+
 </script>
 <script>
 if ('serviceWorker' in navigator) addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
