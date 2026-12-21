@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Embaralhador e cronômetro</title>
-<meta name="claude:search" content="Embaralhador, cronômetro, resolvedor e manuais de cubo mágico. Gera embaralhamentos para 2x2 a 7x7, Pyraminx, Skewb, Megaminx, Square-1 e Clock, com cronômetro, médias e sessões. Na aba Resolver você pinta as cores do seu 3x3, 2x2 ou Pyraminx e vê a solução passo a passo num modelo 3D (método iniciante ou a mais curta). Na aba Manuais: notação e método iniciante de cada quebra-cabeça e o CFOP completo do 3x3 (F2L 41, OLL 57, PLL 21, OLL e PLL em 2 etapas, multislotting), com desenhos, busca e animação 3D de cada algoritmo.">
+<meta name="claude:search" content="Embaralhador, cronômetro, resolvedor e manuais de cubo mágico. Gera embaralhamentos para 2x2 a 7x7, Pyraminx, Skewb, Megaminx, Square-1 e Clock, com cronômetro, médias e sessões. Na aba Resolver você lê as cores do seu 3x3 ou 2x2 pela câmera (ou pinta à mão, também no Pyraminx) e vê a solução passo a passo num modelo 3D (método iniciante ou a mais curta). Na aba Manuais: notação e método iniciante de cada quebra-cabeça e o CFOP completo do 3x3 (F2L 41, OLL 57, PLL 21, OLL e PLL em 2 etapas, multislotting), com desenhos, busca e animação 3D de cada algoritmo.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14161b">
 <meta name="mobile-web-app-capable" content="yes">
@@ -110,6 +110,21 @@ button:focus-visible,input:focus-visible,select:focus-visible,#pad:focus-visible
 #d3Alg{font:700 16px/1.6 var(--mono);margin:10px 0 0;word-spacing:3px}
 #d3Alg .done{opacity:.4}#d3Alg .cur{background:var(--acc);color:#fff;border-radius:6px;padding:0 4px}
 #dlg3d canvas{height:min(52vh,380px)}
+#dlgCam{border:0;border-radius:20px;padding:0;width:min(620px,96vw);max-height:96vh;overflow:auto;background:var(--bg);color:var(--ink)}
+#dlgCam::backdrop{background:#000b}
+#dlgCam .hd{display:flex;align-items:center;gap:10px;padding:14px 16px 6px}#dlgCam h3{margin:0;font-size:17px;flex:1}
+#dlgCam .bd{padding:0 16px 14px}
+.camtxt{margin:0 0 10px;font-size:15px;min-height:3em}
+.camview{position:relative;background:#000;border-radius:14px;overflow:hidden;min-height:120px}
+.camview video,.camview img{width:100%;height:auto;display:block;max-height:58vh;object-fit:contain}
+#camGrid{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:move}
+.camctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+#camShot{flex:1;min-height:50px;font-size:16px}
+.camsz{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);margin-left:auto}
+.camfaces{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px}
+.camfaces .cf{text-align:center;font-size:11px;color:var(--muted)}.camfaces svg{width:100%;display:block;border-radius:6px;background:#0b0d11;padding:2px}
+.camfaces .cf.on span{color:var(--acc);font-weight:700}
+.small{font-size:12.5px}
 </style>
 </head>
 <body>
@@ -321,6 +336,7 @@ footer p{max-width:80ch;margin:0 0 10px}
    <div class="pal" id="svPal"></div>
    <div id="svNet"></div>
    <p id="svHint" class="muted"></p>
+   <button class="btn" id="svCam" style="width:100%;margin-top:14px;min-height:50px">Ler as cores com a câmera</button>
    <div class="row" style="margin-top:12px"><button class="btn sm" id="svDoScr">Do embaralhamento atual</button><button class="btn sm" id="svSolved">Resolvido</button><button class="btn sm" id="svClear">Limpar</button><button class="btn sm" id="svRand">Aleatório</button></div>
    <div class="svmodo" id="svModoBox"><label for="svModo">Tipo de solução</label><select id="svModo"><option value="ini">Por etapas (método iniciante)</option><option value="curta">A mais curta</option></select></div>
    <button class="btn pri" id="svGo" style="width:100%;min-height:52px;font-size:17px">Resolver</button>
@@ -343,6 +359,15 @@ footer p{max-width:80ch;margin:0 0 10px}
  </div>
 </section>
 <section id="manuais2" class="band" hidden><div class="wrap" id="mnOut"></div></section>
+<dialog id="dlgCam" aria-labelledby="camTitle"><div class="hd"><h3 id="camTitle">Ler cores</h3><button class="btn sm" id="camClose">Fechar</button></div><div class="bd">
+<p id="camTxt" class="camtxt"></p>
+<div class="camview"><video id="camVideo" playsinline muted autoplay></video><img id="camImg" alt="Foto da face" hidden><svg id="camGrid" aria-hidden="true"></svg></div>
+<div class="camctl"><button class="btn pri" id="camShot">Ler esta face</button><button class="btn sm" id="camBack">Voltar uma face</button></div>
+<div class="camctl"><button class="btn sm" id="camOpen">Câmera</button><button class="btn sm" id="camFlip">Trocar câmera</button><label class="btn sm" for="camFile">Usar foto</label><input type="file" accept="image/*" capture="environment" id="camFile" hidden><label class="camsz">Quadrado <input type="range" id="camSize" min="35" max="98" value="72"></label></div>
+<p id="camMsg" class="muted" aria-live="polite"></p>
+<div id="camFaces" class="camfaces"></div>
+<p class="muted small">Dicas: luz clara e sem reflexo, face paralela à tela, o cubo ocupando o quadrado. Arraste o quadrado se precisar. Nada é gravado: a imagem só é lida aqui no aparelho.</p>
+</div></dialog>
 <dialog id="dlg3d" aria-labelledby="d3Title"><div class="hd"><h3 id="d3Title"></h3><button class="btn sm" id="d3Close">Fechar</button></div><div class="bd"><div class="view3d"><canvas id="d3Canvas" aria-label="Animação 3D do algoritmo"></canvas><span class="tip">Arraste para girar</span></div><p id="d3Alg"></p><div id="d3Ctl"></div></div></dialog>
 <footer class="band" id="rodape">
  <div class="wrap">
@@ -2300,6 +2325,119 @@ if (typeof module !== 'undefined') module.exports = BEGIN;
 
 </script>
 <script>
+// Leitura das cores pela câmera (ou por foto) para a aba Resolver.
+const CAMSCAN = (() => {
+  // ---------- cor: sRGB -> Lab ----------
+  const lin = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  function lab(r, g, b) {
+    const R = lin(r), G = lin(g), B = lin(b);
+    const X = (R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047, Y = R * 0.2126 + G * 0.7152 + B * 0.0722, Z = (R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883;
+    const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+    const fx = f(X), fy = f(Y), fz = f(Z);
+    return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+  }
+  // distância com peso menor na luminosidade (a luz muda de uma face para outra)
+  const dist = (p, q) => Math.sqrt(0.35 * (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2);
+  // cores típicas (para cubos sem centro e para a prévia)
+  const PROTO = { U: [242, 242, 238], D: [250, 215, 30], F: [20, 160, 80], B: [30, 90, 215], R: [200, 25, 40], L: [250, 120, 20] };
+  const PROTO_LAB = Object.fromEntries(Object.entries(PROTO).map(([k, v]) => [k, lab(...v)]));
+
+  // ---------- atribuição de custo mínimo (húngaro), n linhas <= m colunas ----------
+  function hungarian(cost) {
+    const n = cost.length, m = cost[0].length, INF = 1e18;
+    const u = new Array(n + 1).fill(0), v = new Array(m + 1).fill(0), p = new Array(m + 1).fill(0), way = new Array(m + 1).fill(0);
+    for (let i = 1; i <= n; i++) {
+      p[0] = i; let j0 = 0; const minv = new Array(m + 1).fill(INF), used = new Array(m + 1).fill(false);
+      do {
+        used[j0] = true; const i0 = p[j0]; let delta = INF, j1 = 0;
+        for (let j = 1; j <= m; j++) if (!used[j]) {
+          const cur = cost[i0 - 1][j - 1] - u[i0] - v[j];
+          if (cur < minv[j]) { minv[j] = cur; way[j] = j0; }
+          if (minv[j] < delta) { delta = minv[j]; j1 = j; }
+        }
+        for (let j = 0; j <= m; j++) { if (used[j]) { u[p[j]] += delta; v[j] -= delta; } else minv[j] -= delta; }
+        j0 = j1;
+      } while (p[j0] !== 0);
+      do { const j1 = way[j0]; p[j0] = p[j1]; j0 = j1; } while (j0);
+    }
+    const ans = new Array(n); for (let j = 1; j <= m; j++) if (p[j]) ans[p[j] - 1] = j - 1;
+    return ans;
+  }
+  // classifica: amostras (Lab) em K cores, exatamente 'per' de cada; 'fixed' = índices já conhecidos {i: k}
+  function classify(samples, seeds, per, fixed = {}) {
+    const K = seeds.length; let cent = seeds.map(s => s.slice()); let lab_ = null;
+    for (let it = 0; it < 6; it++) {
+      const free = samples.map((_, i) => i).filter(i => !(i in fixed));
+      const left = Array(K).fill(per); Object.values(fixed).forEach(k => { left[k]--; });
+      const cols = []; left.forEach((c, k) => { for (let t = 0; t < c; t++) cols.push(k); });
+      const cost = free.map(i => cols.map(k => dist(samples[i], cent[k])));
+      const asg = hungarian(cost);
+      const out = new Array(samples.length); Object.entries(fixed).forEach(([i, k]) => { out[+i] = k; }); free.forEach((i, r) => { out[i] = cols[asg[r]]; });
+      const nc = Array.from({ length: K }, () => [0, 0, 0, 0]);
+      out.forEach((k, i) => { nc[k][0] += samples[i][0]; nc[k][1] += samples[i][1]; nc[k][2] += samples[i][2]; nc[k][3]++; });
+      const next = nc.map((c, k) => c[3] ? [c[0] / c[3], c[1] / c[3], c[2] / c[3]] : cent[k]);
+      const same = lab_ && out.every((k, i) => k === lab_[i]);
+      lab_ = out; cent = next;
+      if (same) break;
+    }
+    return lab_;
+  }
+  const in_fixed_k = (fixed, k) => Object.values(fixed).includes(k);
+
+  // ---------- amostragem de uma face numa imagem ----------
+  // src: <video> ou <img>/<canvas>; box: {x,y,s} em pixels da fonte; N: lado da face
+  const work = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+  function sampleFace(src, box, N) {
+    const W = src.videoWidth || src.naturalWidth || src.width, H = src.videoHeight || src.naturalHeight || src.height;
+    const S = 240; work.width = S; work.height = S;
+    const ctx = work.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(src, box.x, box.y, box.s, box.s, 0, 0, S, S);
+    const img = ctx.getImageData(0, 0, S, S).data, cell = S / N, out = [];
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const x0 = Math.round((c + 0.3) * cell), x1 = Math.round((c + 0.7) * cell), y0 = Math.round((r + 0.3) * cell), y1 = Math.round((r + 0.7) * cell);
+      const R = [], G = [], B = [];
+      for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) { const k = (y * S + x) * 4; R.push(img[k]); G.push(img[k + 1]); B.push(img[k + 2]); }
+      const med = a => { a.sort((p, q) => p - q); return a[a.length >> 1]; };
+      out.push([med(R), med(G), med(B)]);
+    }
+    return out;
+  }
+  // ordem de leitura e instruções (mesmo jeito de segurar para 3x3 e 2x2)
+  const ORDER = [
+    { f: 'F', txt3: 'Centro <b>verde</b> virado para a câmera, <b>branco em cima</b>.', txt2: 'Escolha uma face para ser a <b>frente</b> e mostre-a para a câmera. Guarde qual lado ficou em cima.', up: 'U' },
+    { f: 'R', txt3: 'Gire o cubo para a esquerda: centro <b>vermelho</b> para a câmera, branco em cima.', txt2: 'Gire o cubo inteiro para a esquerda: a face da direita vem para a câmera. O lado de cima continua em cima.', up: 'U' },
+    { f: 'B', txt3: 'Gire de novo para a esquerda: centro <b>azul</b> para a câmera, branco em cima.', txt2: 'Gire de novo para a esquerda (a face de trás vem para a câmera).', up: 'U' },
+    { f: 'L', txt3: 'Gire de novo para a esquerda: centro <b>laranja</b> para a câmera, branco em cima.', txt2: 'Gire de novo para a esquerda (a face da esquerda vem para a câmera).', up: 'U' },
+    { f: 'U', txt3: 'Volte o verde para a frente e incline o cubo para trás: centro <b>branco</b> para a câmera, <b>verde embaixo</b>.', txt2: 'Gire mais uma vez para a esquerda (a frente volta) e incline o cubo: a face de cima vem para a câmera e a frente fica embaixo.', up: 'B' },
+    { f: 'D', txt3: 'Gire meia volta para cima: centro <b>amarelo</b> para a câmera, <b>verde em cima</b>.', txt2: 'Gire meia volta: a face de baixo vem para a câmera e a frente fica em cima.', up: 'F' },
+  ];
+  // monta a planificação a partir das amostras (rgb por face, na ordem de leitura)
+  function buildNet(N, raw) { // raw: {F:[[r,g,b]...], ...}
+    const faces = 'FRBLUD'.split(''), samples = [], idx = [];
+    faces.forEach(f => raw[f].forEach((rgb, k) => { samples.push(lab(...rgb)); idx.push([f, k]); }));
+    const letters = 'UDFBRL'.split('');
+    let seeds, fixed = {};
+    // sementes: média entre a cor típica e o centro lido (no 3x3); os centros ficam presos à sua face
+    seeds = letters.map(L => PROTO_LAB[L]);
+    if (N === 3) {
+      seeds = letters.map(L => { const c = samples[faces.indexOf(L) * 9 + 4], p = PROTO_LAB[L]; return [(c[0] + p[0]) / 2, (c[1] + p[1]) / 2, (c[2] + p[2]) / 2]; });
+      faces.forEach((f, fi) => { fixed[fi * 9 + 4] = letters.indexOf(f); });
+    }
+    if (N === 2) { // sem centros: ajustar a ordem das sementes às amostras (qual grupo é qual cor)
+      const asg = classify(samples, seeds, 4);
+      const net = {}; idx.forEach(([f, k], i) => { (net[f] = net[f] || [])[k] = letters[asg[i]]; });
+      return net;
+    }
+    const asg = classify(samples, seeds, N * N, fixed);
+    const net = {}; idx.forEach(([f, k], i) => { (net[f] = net[f] || [])[k] = letters[asg[i]]; });
+    return net;
+  }
+  return { lab, dist, hungarian, classify, sampleFace, ORDER, buildNet, PROTO };
+})();
+if (typeof module !== 'undefined') module.exports = CAMSCAN;
+
+</script>
+<script>
 const MDATA = {"F2L": [{"g": 1, "a": ["R U' R'", "U R U2 R'", "U' R' F R F'"]}, {"g": 1, "a": ["R U R'"]}, {"g": 1, "a": ["F' U F", "y' R' U R", "U' F' U2 F"]}, {"g": 1, "a": ["F' U' F", "y' R' U' R", "y L' U' L"]}, {"g": 1, "a": ["R U' R' U R U R'", "U' R2 U R' U R U2 R2", "R2 D R' U R D' R2"]}, {"g": 1, "a": ["R U' R' U' R U R'", "U R U R' U R U R'", "U' F' U F U' R U R'"]}, {"g": 1, "a": ["R U R' U' R U2 R'", "R U R' U2 R U' R'", "U' R B U B' U2 R'"]}, {"g": 1, "a": ["R U2 R' U' R U2 R'", "R U2 R' U2 R U' R'", "U2 R F U R U' R' F' R'"]}, {"g": 1, "a": ["R' U2 R2 U R2 U R", "U F' U2 F U' R U R'", "U2 R' U' R U' R' U2 R2 U R'"]}, {"g": 1, "a": ["R U' R' U F' U' F", "y' U2 R' U' R U' R' U' R", "y' U' R' U R U R' U' R"]}, {"g": 1, "a": ["y' R' U R U' R' U' R", "y' U R2 U' R U' R' U2 R2", "y L' U L U' L' U' L"]}, {"g": 1, "a": ["F' U F U2 R U R'", "U R' F R F' U R U R'", "U' R' U2 R' U R' U' R U2 R"]}, {"g": 1, "a": ["R U' R' U2 F' U' F", "U R F R U R' U' F' R'", "F' U2 L' U' L U' F"]}, {"g": 1, "a": ["R U2 R' U F' U' F", "y' U R U2 R2 U' R2 U' R'", "U F' U L' U2 L U2 F"]}, {"g": 1, "a": ["F' L' U' L U2 F", "y' U' R' U' R U R' U2 R", "y' U' R' U' R U2 R' U R"]}, {"g": 1, "a": ["y' R' U2 R U R' U2 R", "y' R' U2 R U2 R' U R", "U' B' R' U' R2 U R' B"]}, {"g": 2, "a": ["R U R' U R U' R'", "L U' R U R' L'", "U2 R U' R' U2 R U R'"]}, {"g": 2, "a": ["R U2 R' U' R U R'", "U2 R2 U2 F R F' U2 R2"]}, {"g": 2, "a": ["R U2 R' U R U' R'", "R U2 R' U2 R U2 R'", "R U2 R2 F R F'"]}, {"g": 2, "a": ["R U R' F' U' F", "U2 F' L' U2 L F", "y' R' U' R U' R' U R"]}, {"g": 2, "a": ["R2 U2 R' U' R U' R2", "U' F R' F' R U R U R'", "R L' U R U' L U R2"]}, {"g": 2, "a": ["y' R' U2 R U R' U' R", "y L' U2 L U L' U' L", "F' U2 F U F' U' F"]}, {"g": 2, "a": ["y' R' U2 R U' R' U R", "F' U2 F2 R' F' R", "y' R' U' F R' F' R2"]}, {"g": 2, "a": ["y' R2 U2 R U R' U R2", "U2 F U R U' R' F' R U' R'", "U' F' L' U L F R U R'"]}, {"g": 3, "a": ["R U R' U2 R U R'", "U2 R U2 R' U R U R'", "R U L U' R' U L'"]}, {"g": 3, "a": ["R U' R' U' R U2 R'", "R U' R' U2 R U' R'", "U2 L U' R U L' U' R'"]}, {"g": 3, "a": ["F' U F R U2 R'", "U' F' U2 F R U R'", "U R U2 R' F' U' F"]}, {"g": 3, "a": ["F' U F U R U R'", "F' U' F U R U' R'", "U' F' U' F U' R U R'"]}, {"g": 3, "a": ["R U R' F R' F' R", "R U R' U' F' U F", "R U' R' U' F' U' F"]}, {"g": 3, "a": ["L' U R2 U' L U R2", "U2 R2 U R2 U R2 U2 R2", "R2 U2 R2 U' R2 U' R2"]}, {"g": 4, "a": ["R U' R' U R U' R'", "R U' R' U2 R U2 R'", "R U' R2 F R F'"]}, {"g": 4, "a": ["R U R' U' R U R'", "U2 F' U F R U R'", "U' R U2 R' U2 R U R'"]}, {"g": 4, "a": ["R U' R' F' U' F", "y' U2 R' U' R U R' U' R", "U' F' U L' U2 L F"]}, {"g": 4, "a": ["F' U F U R U' R'", "F' U' F U R U R'", "R' F R F' R U R'"]}, {"g": 4, "a": ["R U2 R' F' U2 F", "y' R' U R U' R' U R", "R U R' U F' U2 F"]}, {"g": 4, "a": ["R U R' U' F' U' F", "R U' R' F R' F' R", "R U' R' U' F' U F"]}, {"g": 5, "a": ["R2 U2 R' U' R U' R' U2 R'", "R U R' U' R U2 R' U' R U R'", "R U' R' U' R U R' U' R U2 R'"]}, {"g": 5, "a": ["R U2 R U R' U R U2 R2", "R U R' U2 R U' R' U R U R'", "R U' R' U R U2 R' U R U' R'"]}, {"g": 5, "a": ["R F U R U' R' F' U' R'", "F' L' U2 L F R U R'", "R U' R U B U' B' R2"]}, {"g": 5, "a": ["R U F R U R' U' F' R'", "R2 B U B' U' R' U R'", "R U' R' F' L' U2 L F"]}, {"g": 5, "a": ["R U' R U2 F R2 F' U2 R2", "R2 U2 F R2 F' U2 R' U R'", "R F R' F' U2 R U R U' R2"]}], "MS": [{"id": "adj_SLOTU_00", "fam": "adj", "sub": "SLOTU", "a": ["L' U2 L F' U F", "U2 L F' L2 U' L F", "U L' U L U' F' U' F"]}, {"id": "adj_SLOTU_01", "fam": "adj", "sub": "SLOTU", "a": ["F R U' R2 F' R", "F U' F' U' R U R'", "R U F U2 F' U R'"]}, {"id": "adj_SLOTU_02", "fam": "adj", "sub": "SLOTU", "a": ["R U2 R' F U' F'", "U2 R' F R2 U R' F'", "U' R U' R' U F U F'"]}, {"id": "adj_SLOTU_03", "fam": "adj", "sub": "SLOTU", "a": ["F' L' U L2 F L'", "F' U F U L' U' L", "L' U' F' U2 F U' L"]}, {"id": "adj_SWAP_04", "fam": "adj", "sub": "SWAP", "a": ["R U' F U2 F' U R'", "L' U F' U2 F U' L", "y' F' U R' U2 R U' F"]}, {"id": "adj_UU_05", "fam": "adj", "sub": "UU", "a": ["R U' R' U F U' F'", "R U' R' F' L F L'", "U F U' R U' R2 F' R"]}, {"id": "adj_UU_06", "fam": "adj", "sub": "UU", "a": ["L' U R L U2 R'", "R U2 R' L' U' L", "U' L' U2 R L U R'"]}, {"id": "adj_UU_07", "fam": "adj", "sub": "UU", "a": ["F U' F' R U2 R'", "F U' F' U' R U' R'", "U' R U F U' F' U2 R'"]}, {"id": "adj_UU_08", "fam": "adj", "sub": "UU", "a": ["L' U2 R U' R' L", "U2 R U2 L' U R' L", "U' L' U2 R L U2 R'"]}, {"id": "adj_UU_09", "fam": "adj", "sub": "UU", "a": ["R' F R U' F'", "R' F R2 U' R' F'", "y F' L F U' L'"]}, {"id": "adj_UU_10", "fam": "adj", "sub": "UU", "a": ["L' U L F R' F' R", "L' U L U' F' U F", "U' F' U2 F U L' U' L"]}, {"id": "adj_UU_11", "fam": "adj", "sub": "UU", "a": ["F U' R' F' R", "y' U' R' U R U R U' R'", "U' F' U L F L'"]}, {"id": "adj_UU_12", "fam": "adj", "sub": "UU", "a": ["F' U F L' U2 L", "F' U F U L' U L", "F U F R' F2 R"]}, {"id": "adj_UU_13", "fam": "adj", "sub": "UU", "a": ["L F' L' U F", "y' F R' F' U R", "L F' L2 U L F"]}, {"id": "adj_UU_14", "fam": "adj", "sub": "UU", "a": ["F U2 R' F' R", "y' U' R U' R2 U2 R", "U2 F' U2 L F L'"]}, {"id": "diag_SLOTU_00", "fam": "diag", "sub": "SLOTU", "a": ["R U' L U2 R' L'", "U R U2 L U2 R' L'", "U2 L U' R U' R' U L'"]}, {"id": "diag_SLOTU_01", "fam": "diag", "sub": "SLOTU", "a": ["y L' U R' U2 R L", "U2 R L F U F' L' U R'", "y' R' U L' U2 R L"]}, {"id": "diag_SWAP_02", "fam": "diag", "sub": "SWAP", "a": ["R L U2 R' L'", "y R' L' U2 R L", "L U' R U2 L' U R'"]}, {"id": "diag_UU_03", "fam": "diag", "sub": "UU", "a": ["L U' L' U' R U2 R'", "y' U' R' F' L F L' U' R", "L U' L' U2 R U' R'"]}, {"id": "diag_UU_04", "fam": "diag", "sub": "UU", "a": ["F' U L U L' F", "L U' F' U' F L'", "y' F U' R' U' R F'"]}, {"id": "diag_UU_05", "fam": "diag", "sub": "UU", "a": ["F' L U' L2 U' L F", "y R2 F R U' F' U' R", "R' U2 L U L' U2 R2 U2 R'"]}, {"id": "diag_UU_06", "fam": "diag", "sub": "UU", "a": ["F' U F L U' L'", "U L U' L' F' U F", "y' U F U' F' R' U R"]}, {"id": "diag_UU_07", "fam": "diag", "sub": "UU", "a": ["L F R' F' R U L'", "y' U' R' U R U L' U2 L", "y U R' U2 L' U L U' R"]}, {"id": "diag_UU_08", "fam": "diag", "sub": "UU", "a": ["L2 F' L' U F U L'", "y F R' U R2 U R' F'", "R2 B' R' U B U R'"]}], "OLL": [{"n": 1, "a": "R U2 R2 F R F' U2 R' F R F'", "g": "Ponto (nenhuma aresta)"}, {"n": 2, "a": "F R U R' U' F' f R U R' U' f'", "g": "Ponto (nenhuma aresta)"}, {"n": 3, "a": "f R U R' U' f' U' F R U R' U' F'", "g": "Ponto (nenhuma aresta)"}, {"n": 4, "a": "f R U R' U' f' U F R U R' U' F'", "g": "Ponto (nenhuma aresta)"}, {"n": 17, "a": "R U R' U R' F R F' U2 R' F R F'", "g": "Ponto (nenhuma aresta)"}, {"n": 18, "a": "r U R' U R U2 r2 U' R U' R' U2 r", "g": "Ponto (nenhuma aresta)"}, {"n": 19, "a": "r' R U R U R' U' M' R' F R F'", "g": "Ponto (nenhuma aresta)"}, {"n": 20, "a": "r U R' U' M2 U R U' R' U' M'", "g": "Ponto (nenhuma aresta)"}, {"n": 51, "a": "F U R U' R' U R U' R' F'", "g": "Linha"}, {"n": 52, "a": "R U R' U R U' B U' B' R'", "g": "Linha"}, {"n": 55, "a": "R' F R U R U' R2 F' R2 U' R' U R U R'", "g": "Linha"}, {"n": 56, "a": "r' U' r U' R' U R U' R' U R r' U r", "g": "Linha"}, {"n": 21, "a": "R U2 R' U' R U R' U' R U' R'", "g": "Cruz (todas as arestas)"}, {"n": 22, "a": "R U2 R2 U' R2 U' R2 U2 R", "g": "Cruz (todas as arestas)"}, {"n": 23, "a": "R2 D' R U2 R' D R U2 R", "g": "Cruz (todas as arestas)"}, {"n": 24, "a": "r U R' U' r' F R F'", "g": "Cruz (todas as arestas)"}, {"n": 25, "a": "F' r U R' U' r' F R", "g": "Cruz (todas as arestas)"}, {"n": 26, "a": "R U2 R' U' R U' R'", "g": "Cruz (todas as arestas)"}, {"n": 27, "a": "R U R' U R U2 R'", "g": "Cruz (todas as arestas)"}, {"n": 28, "a": "r U R' U' M U R U' R'", "g": "Só arestas (cantos prontos)"}, {"n": 57, "a": "R U R' U' M' U R U' r'", "g": "Só arestas (cantos prontos)"}, {"n": 5, "a": "r' U2 R U R' U r", "g": "Quadrado"}, {"n": 6, "a": "r U2 R' U' R U' r'", "g": "Quadrado"}, {"n": 7, "a": "r U R' U R U2 r'", "g": "Raio pequeno"}, {"n": 8, "a": "l' U' L U' L' U2 l", "g": "Raio pequeno"}, {"n": 11, "a": "r U R' U R' F R F' R U2 r'", "g": "Raio pequeno"}, {"n": 12, "a": "F R U R' U' F' U F R U R' U' F'", "g": "Raio pequeno"}, {"n": 39, "a": "L F' L' U' L U F U' L'", "g": "Raio grande"}, {"n": 40, "a": "R' F R U R' U' F' U R", "g": "Raio grande"}, {"n": 9, "a": "R U R' U' R' F R2 U R' U' F'", "g": "Peixe"}, {"n": 10, "a": "R U R' U R' F R F' R U2 R'", "g": "Peixe"}, {"n": 35, "a": "R U2 R2 F R F' R U2 R'", "g": "Peixe"}, {"n": 37, "a": "F R' F' R U R U' R'", "g": "Peixe"}, {"n": 13, "a": "F U R U' R2 F' R U R U' R'", "g": "Cavalo"}, {"n": 14, "a": "R' F R U R' F' R F U' F'", "g": "Cavalo"}, {"n": 15, "a": "r' U' r R' U' R U r' U r", "g": "Cavalo"}, {"n": 16, "a": "r U r' R U R' U' r U' r'", "g": "Cavalo"}, {"n": 29, "a": "R U R' U' R U' R' F' U' F R U R'", "g": "Formato estranho"}, {"n": 30, "a": "F R' F R2 U' R' U' R U R' F2", "g": "Formato estranho"}, {"n": 41, "a": "R U R' U R U2 R' F R U R' U' F'", "g": "Formato estranho"}, {"n": 42, "a": "R' U' R U' R' U2 R F R U R' U' F'", "g": "Formato estranho"}, {"n": 31, "a": "R' U' F U R U' R' F' R", "g": "Formato P"}, {"n": 32, "a": "L U F' U' L' U L F L'", "g": "Formato P"}, {"n": 43, "a": "F' U' L' U L F", "g": "Formato P"}, {"n": 44, "a": "F U R U' R' F'", "g": "Formato P"}, {"n": 33, "a": "R U R' U' R' F R F'", "g": "Formato T"}, {"n": 45, "a": "F R U R' U' F'", "g": "Formato T"}, {"n": 34, "a": "R U R2 U' R' F R U R U' F'", "g": "Formato C"}, {"n": 46, "a": "R' U' R' F R F' U R", "g": "Formato C"}, {"n": 36, "a": "L' U' L U' L' U L U L F' L' F", "g": "Formato W"}, {"n": 38, "a": "R U R' U R U' R' U' R' F R F'", "g": "Formato W"}, {"n": 47, "a": "R' U' R' F R F' R' F R F' U R", "g": "L grande"}, {"n": 48, "a": "F R U R' U' R U R' U' F'", "g": "L grande"}, {"n": 49, "a": "r U' r2 U r2 U r2 U' r", "g": "L grande"}, {"n": 50, "a": "r' U r2 U' r2 U' r2 U r'", "g": "L grande"}, {"n": 53, "a": "l' U2 L U L' U' L U L' U l", "g": "L grande"}, {"n": 54, "a": "r U2 R' U' R U R' U' R U' r'", "g": "L grande"}], "PLL": [{"n": "Aa", "a": "x R' U R' D2 R U' R' D2 R2 x'"}, {"n": "Ab", "a": "x R2 D2 R U R' D2 R U' R x'"}, {"n": "E", "a": "x' R U' R' D R U R' D' R U R' D R U' R' D' x"}, {"n": "F", "a": "R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R"}, {"n": "Ga", "a": "R2 U R' U R' U' R U' R2 U' D R' U R D'"}, {"n": "Gb", "a": "R' U' R U D' R2 U R' U R U' R U' R2 D"}, {"n": "Gc", "a": "R2 U' R U' R U R' U R2 U D' R U' R' D"}, {"n": "Gd", "a": "R U R' U' D R2 U' R U' R' U R' U R2 D'"}, {"n": "H", "a": "M2 U M2 U2 M2 U M2"}, {"n": "Ja", "a": "x R2 F R F' R U2 r' U r U2 x'"}, {"n": "Jb", "a": "R U R' F' R U R' U' R' F R2 U' R' U'"}, {"n": "Na", "a": "R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R'"}, {"n": "Nb", "a": "R' U R U' R' F' U' F R U R' F R' F' R U' R"}, {"n": "Ra", "a": "R U' R' U' R U R D R' U' R D' R' U2 R' U'"}, {"n": "Rb", "a": "R2 F R U R U' R' F' R U2 R' U2 R U"}, {"n": "T", "a": "R U R' U' R' F R2 U' R' U' R U R' F'"}, {"n": "Ua", "a": "M2 U M U2 M' U M2"}, {"n": "Ub", "a": "M2 U' M U2 M' U' M2"}, {"n": "V", "a": "R' U R' U' y R' F' R2 U' R' U R' F R F U'"}, {"n": "Y", "a": "F R U' R' U' R U R' F' R U R' U' R' F R F'"}, {"n": "Z", "a": "M' U M2 U M2 U M' U2 M2 U'"}], "SKC": [{"seq": "B R' B' R", "path": [{"r": "", "m": "H"}], "fin": "", "n": 1}, {"seq": "y R' B R B' y2", "path": [{"r": "y", "m": "S"}], "fin": "y2", "n": 1}, {"seq": "y B R' B' R", "path": [{"r": "y", "m": "H"}], "fin": "", "n": 1}, {"seq": "R' B R B' y2", "path": [{"r": "", "m": "S"}], "fin": "y2", "n": 1}, {"seq": "B R' B' R y R' B R B' y'", "path": [{"r": "", "m": "H"}, {"r": "y", "m": "S"}], "fin": "y'", "n": 2}, {"seq": "R' B R B' y R' B R B' y2", "path": [{"r": "", "m": "S"}, {"r": "y", "m": "S"}], "fin": "y2", "n": 2}, {"seq": "B R' B' R y B R' B' R", "path": [{"r": "", "m": "H"}, {"r": "y", "m": "H"}], "fin": "", "n": 2}, {"seq": "R' B R B' y B R' B' R y", "path": [{"r": "", "m": "S"}, {"r": "y", "m": "H"}], "fin": "y", "n": 2}], "SQS": [{"gap": 0, "slashes": 4, "seq": "/ (4,2) / (5,4) / (3,3) / (5,4)", "top": [8, 8, 4, 4, 14, 14, 6, 6, 12, 12, 0, 0], "bot": [5, 15, 3, 9, 10, 10, 2, 2, 1, 11, 7, 13], "mid": 0, "ok": true}, {"gap": 1, "slashes": 6, "seq": "/ (4,-6) / (3,4) / (4,-3) / (1,2) / (3,0) / (5,4)", "top": [10, 10, 12, 12, 2, 2, 14, 14, 8, 8, 6, 6], "bot": [9, 7, 11, 1, 0, 0, 13, 4, 4, 3, 15, 5], "mid": 0, "ok": true}, {"gap": 2, "slashes": 4, "seq": "/ (-2,-4) / (1,-4) / (3,0) / (5,4)", "top": [10, 10, 6, 6, 12, 12, 4, 4, 8, 8, 0, 0], "bot": [3, 9, 5, 2, 2, 1, 13, 14, 14, 15, 7, 11], "mid": 0, "ok": true}, {"gap": 3, "slashes": 6, "seq": "/ (4,-4) / (3,4) / (4,-3) / (1,2) / (3,0) / (5,4)", "top": [10, 10, 12, 12, 2, 2, 8, 8, 6, 6, 0, 0], "bot": [14, 14, 9, 7, 11, 1, 13, 4, 4, 3, 15, 5], "mid": 0, "ok": true}, {"gap": 4, "slashes": 4, "seq": "/ (4,4) / (5,4) / (3,3) / (5,4)", "top": [8, 8, 4, 4, 14, 14, 12, 12, 0, 0, 10, 10], "bot": [6, 6, 5, 15, 3, 9, 2, 2, 1, 11, 7, 13], "mid": 0, "ok": true}]};
 if (typeof module !== "undefined") module.exports = MDATA;
 
@@ -2671,7 +2809,7 @@ if (typeof module !== 'undefined') module.exports = MAN;
   }
   function renderSolve() {
     $('svPuz').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === SV.puz));
-    $('svModoBox').hidden = SV.puz === 'pyra';
+    $('svModoBox').hidden = SV.puz === 'pyra'; $('svCam').hidden = SV.puz === 'pyra';
     $('svModo').value = SV.mode;
     if (SV.puz === 'pyra' ? !SV.pyr : !SV.net || SV.net.U.length !== (SV.puz === '333' ? 9 : 4)) setSolved();
     if (SV.puz !== 'pyra') SV.color = PAL.cube.some(p => p[0] === SV.color) ? SV.color : 'U'; else SV.color = PAL.pyra.some(p => p[0] === SV.color) ? SV.color : 'B';
@@ -2913,6 +3051,99 @@ if (typeof module !== 'undefined') module.exports = MAN;
   $('d3Close').onclick = () => { if (dlgPlayer) dlgPlayer.pause(); const d = $('dlg3d'); if (d.close) d.close(); else d.removeAttribute('open'); };
   $('dlg3d').addEventListener('close', () => { if (dlgPlayer) dlgPlayer.pause(); });
 
+
+  // ================= LEITURA PELA CÂMERA =================
+  const CAM = { N: 3, step: 0, raw: {}, stream: null, facing: 'environment', mode: null, size: 0.72, dx: 0, dy: 0, timer: 0 };
+  const camMedia = () => CAM.mode === 'img' ? $('camImg') : $('camVideo');
+  const FACENAME = { F: 'Frente', R: 'Direita', B: 'Trás', L: 'Esquerda', U: 'Cima', D: 'Baixo' };
+  const FACECOL3 = { F: 'verde', R: 'vermelho', B: 'azul', L: 'laranja', U: 'branco', D: 'amarelo' };
+  function camStop() { if (CAM.stream) { CAM.stream.getTracks().forEach(t => t.stop()); CAM.stream = null; } clearInterval(CAM.timer); CAM.timer = 0; }
+  async function camStart() {
+    camStop(); const msg = $('camMsg'); msg.textContent = '';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg.textContent = 'A câmera não está disponível aqui. Use “Usar foto”.'; return false; }
+    try {
+      CAM.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: CAM.facing }, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
+      const v = $('camVideo'); v.srcObject = CAM.stream; v.hidden = false; $('camImg').hidden = true; CAM.mode = 'video';
+      await v.play().catch(() => {});
+      await new Promise(r => { if (v.videoWidth) r(); else v.onloadedmetadata = () => r(); });
+      camLoop(); return true;
+    } catch (e) {
+      CAM.stream = null;
+      msg.textContent = e && e.name === 'NotAllowedError' ? 'Sem permissão para usar a câmera aqui (se acabou de permitir, toque em “Câmera” de novo). Você pode usar “Usar foto”.' : 'Não consegui abrir a câmera. Use “Usar foto”.';
+      return false;
+    }
+  }
+  function camBox() { // quadrado-guia em pixels da tela e da imagem
+    const m = camMedia(), w = m.clientWidth, h = m.clientHeight, W = m.videoWidth || m.naturalWidth, H = m.videoHeight || m.naturalHeight;
+    if (!w || !h || !W || !H) return null;
+    const s = Math.min(w, h) * CAM.size; let x = (w - s) / 2 + CAM.dx * w, y = (h - s) / 2 + CAM.dy * h;
+    x = Math.max(0, Math.min(w - s, x)); y = Math.max(0, Math.min(h - s, y));
+    const k = W / w; return { w, h, x, y, s, src: { x: x * k, y: y * k, s: s * k } };
+  }
+  function camDraw(cols) {
+    const b = camBox(), g = $('camGrid'); if (!b) { g.innerHTML = ''; return; }
+    g.setAttribute('viewBox', `0 0 ${b.w} ${b.h}`); const N = CAM.N, c = b.s / N, out = [];
+    out.push(`<path d="M0 0H${b.w}V${b.h}H0Z M${b.x} ${b.y}v${b.s}h${b.s}v${-b.s}Z" fill="#000" fill-opacity=".38" fill-rule="evenodd"/>`);
+    out.push(`<rect x="${b.x}" y="${b.y}" width="${b.s}" height="${b.s}" fill="none" stroke="#fff" stroke-width="3" rx="8"/>`);
+    for (let i = 1; i < N; i++) out.push(`<line x1="${b.x + i * c}" y1="${b.y}" x2="${b.x + i * c}" y2="${b.y + b.s}" stroke="#fff" stroke-opacity=".7" stroke-width="1.5"/><line x1="${b.x}" y1="${b.y + i * c}" x2="${b.x + b.s}" y2="${b.y + i * c}" stroke="#fff" stroke-opacity=".7" stroke-width="1.5"/>`);
+    if (cols) cols.forEach(([r, gg, bb], k) => { const cx = b.x + (k % N + 0.5) * c, cy = b.y + (Math.floor(k / N) + 0.5) * c; out.push(`<circle cx="${cx}" cy="${cy}" r="${c * 0.16}" fill="rgb(${r},${gg},${bb})" stroke="#fff" stroke-width="2"/>`); });
+    const up = CAM.N === 3 ? ORDER_UP[CAMSCAN.ORDER[CAM.step] ? CAMSCAN.ORDER[CAM.step].f : 'F'] : 'cima';
+    if (CAM.step < 6) out.push(`<text x="${b.x + b.s / 2}" y="${Math.max(16, b.y - 8)}" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">↑ ${esc(up)}</text>`);
+    g.innerHTML = out.join('');
+  }
+  const ORDER_UP = { F: 'branco em cima', R: 'branco em cima', B: 'branco em cima', L: 'branco em cima', U: 'verde embaixo', D: 'verde em cima' };
+  function camLoop() { clearInterval(CAM.timer); const tick = () => { const b = camBox(); if (!b) return; try { camDraw(CAMSCAN.sampleFace(camMedia(), b.src, CAM.N)); } catch (e) {} }; tick(); CAM.timer = setInterval(tick, 220); }
+  function camRenderStep() {
+    const o = CAMSCAN.ORDER[CAM.step];
+    $('camTitle').textContent = CAM.step < 6 ? `Face ${CAM.step + 1} de 6 — ${CAM.N === 3 ? FACECOL3[o.f] : FACENAME[o.f]}` : 'Pronto';
+    $('camTxt').innerHTML = CAM.step < 6 ? (CAM.N === 3 ? o.txt3 : o.txt2) + ' Encaixe a face no quadrado e toque em <b>Ler esta face</b>.' : '';
+    $('camBack').disabled = CAM.step === 0;
+    $('camFaces').innerHTML = CAMSCAN.ORDER.map((x, i) => { const r = CAM.raw[x.f]; const N = CAM.N;
+      return `<div class="cf ${i === CAM.step ? 'on' : ''}"><svg viewBox="0 0 ${N} ${N}">${(r || Array(N * N).fill(null)).map((c, k) => `<rect x="${k % N + 0.06}" y="${Math.floor(k / N) + 0.06}" width=".88" height=".88" rx=".15" fill="${c ? `rgb(${c.join(',')})` : '#3b404b'}"/>`).join('')}</svg><span>${FACENAME[x.f]}</span></div>`; }).join('');
+  }
+  async function openCam() {
+    if (SV.puz === 'pyra') return;
+    CAM.N = SV.puz === '333' ? 3 : 2; CAM.step = 0; CAM.raw = {}; CAM.dx = 0; CAM.dy = 0;
+    const d = $('dlgCam'); if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+    camRenderStep(); $('camGrid').innerHTML = '';
+    await camStart();
+  }
+  function closeCam() { camStop(); const d = $('dlgCam'); if (d.open) { if (d.close) d.close(); else d.removeAttribute('open'); } }
+  function camShot() {
+    const b = camBox(); if (!b) { $('camMsg').textContent = 'Ainda não há imagem. Abra a câmera ou escolha uma foto.'; return; }
+    const o = CAMSCAN.ORDER[CAM.step]; CAM.raw[o.f] = CAMSCAN.sampleFace(camMedia(), b.src, CAM.N);
+    CAM.step++; $('camMsg').textContent = '';
+    if (CAM.mode === 'img') { $('camImg').hidden = true; CAM.mode = CAM.stream ? 'video' : null; if (CAM.stream) $('camVideo').hidden = false; $('camGrid').innerHTML = ''; }
+    camRenderStep();
+    if (CAM.step >= 6) {
+      const net = CAMSCAN.buildNet(CAM.N, CAM.raw);
+      SV.net = net; closeCam(); renderEditor();
+      const errs = validateCube(CAM.N, net);
+      $('svMsg').innerHTML = errs.length ? '<p>Li as cores, mas algo não fecha. Compare com o seu cubo e toque nos adesivos errados para corrigir:</p><ul>' + errs.map(m => `<li>${esc(m)}</li>`).join('') + '</ul>' : '<p class="ok">Cores lidas pela câmera. Confira com o seu cubo (toque num adesivo para corrigir) e toque em Resolver.</p>';
+      $('svNet').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+  $('svCam').onclick = openCam;
+  $('camClose').onclick = closeCam;
+  $('dlgCam').addEventListener('close', camStop);
+  $('camShot').onclick = camShot;
+  $('camBack').onclick = () => { if (CAM.step > 0) { CAM.step--; delete CAM.raw[CAMSCAN.ORDER[CAM.step].f]; camRenderStep(); } };
+  $('camFlip').onclick = () => { CAM.facing = CAM.facing === 'environment' ? 'user' : 'environment'; camStart(); };
+  $('camOpen').onclick = () => camStart();
+  $('camSize').oninput = e => { CAM.size = +e.target.value / 100; camDraw(); };
+  $('camFile').onchange = e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const img = $('camImg'); camStop();
+    img.onload = () => { img.hidden = false; $('camVideo').hidden = true; CAM.mode = 'img'; camLoop(); };
+    img.src = URL.createObjectURL(f); e.target.value = '';
+  };
+  { // arrastar o quadrado-guia
+    let dr = null; const g = $('camGrid');
+    g.addEventListener('pointerdown', e => { dr = { x: e.clientX, y: e.clientY, dx: CAM.dx, dy: CAM.dy }; g.setPointerCapture(e.pointerId); });
+    g.addEventListener('pointermove', e => { if (!dr) return; const m = camMedia(); CAM.dx = dr.dx + (e.clientX - dr.x) / m.clientWidth; CAM.dy = dr.dy + (e.clientY - dr.y) / m.clientHeight; camDraw(); });
+    g.addEventListener('pointerup', () => { dr = null; }); g.addEventListener('pointercancel', () => { dr = null; });
+  }
+  window.__svNet = () => JSON.parse(JSON.stringify(SV.net));
   // controles do resolvedor
   $('svCtl').innerHTML = controlsHTML();
   // aba inicial
