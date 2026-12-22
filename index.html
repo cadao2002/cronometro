@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Embaralhador e cronômetro</title>
-<meta name="claude:search" content="Embaralhador, cronômetro, resolvedor e manuais de cubo mágico. Gera embaralhamentos para 2x2 a 7x7, Pyraminx, Skewb, Megaminx, Square-1 e Clock, com cronômetro, médias e sessões. Na aba Resolver você lê as cores do seu 3x3, 2x2 ou Pyraminx pela câmera (ou pinta à mão) e vê a solução passo a passo num modelo 3D (método iniciante ou a mais curta). Na aba Manuais: notação e método iniciante de cada quebra-cabeça e o CFOP completo do 3x3 (F2L 41, OLL 57, PLL 21, OLL e PLL em 2 etapas, multislotting), com desenhos, busca e animação 3D de cada algoritmo.">
+<meta name="claude:search" content="Embaralhador, cronômetro, resolvedor e manuais de cubo mágico. Gera embaralhamentos para 2x2 a 7x7, Pyraminx, Skewb, Megaminx, Square-1 e Clock, com cronômetro, médias e sessões. Na aba Resolver você lê as cores do seu 3x3, 2x2 ou Pyraminx pela câmera (ou pinta à mão) e vê a solução passo a passo num modelo 3D (método iniciante ou a mais curta). Na aba Manuais: notação e método iniciante de cada quebra-cabeça e o CFOP completo do 3x3 (F2L 41, OLL 57, PLL 21, OLL e PLL em 2 etapas, multislotting), com desenhos, busca e animação 3D de cada algoritmo. Com o celular ou tablet na horizontal, dá para dividir a tela e usar duas abas ao mesmo tempo.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#14161b">
 <meta name="mobile-web-app-capable" content="yes">
@@ -125,6 +125,28 @@ button:focus-visible,input:focus-visible,select:focus-visible,#pad:focus-visible
 .camfaces .cf{text-align:center;font-size:11px;color:var(--muted)}.camfaces svg{width:100%;max-height:68px;display:block;border-radius:6px;background:#0b0d11;padding:2px}
 .camfaces .cf.on span{color:var(--acc);font-weight:700}
 .small{font-size:12.5px}
+/* tela dividida (aparelho na horizontal) */
+#tabs .splitbtn{flex:0 0 auto;max-width:none;padding:0 14px;border-style:dashed;color:#f4f5f7}
+#tabs .splitbtn[aria-pressed=true]{border-style:solid;background:var(--deep2)}
+body.split{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+body.split #tabs{flex:none;position:relative;padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+body.split #tabs .in{max-width:none;align-items:center}
+body.split #tabs .grp{flex:1;display:flex;gap:4px;min-width:0}
+body.split #tabs .grp button{flex:1;min-width:0;max-width:none;font-size:14px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#split{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);background:var(--deep)}
+#split[hidden]{display:none}
+.pane{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;container-type:inline-size;background:var(--bg);min-width:0}
+#paneL{border-right:2px solid #3a3f49}
+.pane .band{padding-left:max(4cqw,14px);padding-right:max(4cqw,14px);padding-block:clamp(16px,4cqw,34px)}
+.pane .grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"s" "t" "q" "p";column-gap:0}
+.pane .two,.pane .svgrid{grid-template-columns:minmax(0,1fr)}
+.pane .dk h1,.pane #hero h1{font-size:clamp(22px,6cqw,40px)}
+.pane #tempo{font-size:clamp(50px,16cqw,104px)}
+.pane #scr.big{font-size:clamp(19px,4.8cqw,30px)}.pane #scr.mid{font-size:clamp(16px,3.4cqw,21px)}.pane #scr.small{font-size:clamp(13px,2.8cqw,16px)}.pane #scr.mega{font-size:clamp(13px,3cqw,18px)}
+.pane .quick b{font-size:clamp(18px,4.2cqw,28px)}
+.pane .its{grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}
+.pane .view3d canvas{height:min(56vh,420px)}
+@media (max-height:520px){.pane .band{padding-block:12px}.pane .dk h1,.pane #hero h1{font-size:20px}.pane .dk .sub{display:none}body.split #tabs{padding-top:max(6px,env(safe-area-inset-top,0px));padding-bottom:6px}body.split #tabs button{min-height:38px}}
 </style>
 </head>
 <body>
@@ -180,6 +202,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,#pad:focus-visible
 #run[data-s=ready] #runTime{color:var(--go)}
 </style>
 <nav id="tabs" aria-label="Seções do app"><div class="in"><button type="button" data-t="timer" aria-current="page">Cronômetro</button><button type="button" data-t="solve" aria-current="false">Resolver</button><button type="button" data-t="man" aria-current="false">Manuais</button></div></nav>
+<div id="split" hidden><div class="pane" id="paneL"></div><div class="pane" id="paneR"></div></div>
 <header id="hero" class="band">
  <div class="wrap">
   <h1>Embaralhador e cronômetro</h1>
@@ -2706,19 +2729,80 @@ if (typeof module !== 'undefined') module.exports = MAN;
   const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
-  // ---------------- abas ----------------
+  // ---------------- abas (e tela dividida com o aparelho na horizontal) ----------------
   const TABS = { timer: ['hero', 'tempos', 'ajustes', 'rodape'], solve: ['resolver', 'resolver2'], man: ['manuais', 'manuais2'] };
+  const TABNAME = { timer: 'Cronômetro', solve: 'Resolver', man: 'Manuais' };
   let tab = 'timer';
-  const setTab = (t, push) => {
-    tab = t; document.body.dataset.tab = t;
+  const savedSplit = lsGet('cronoemb-split') || {};
+  const SPL = { on: false, want: !!savedSplit.want, L: TABS[savedSplit.L] ? savedSplit.L : 'timer', R: TABS[savedSplit.R] ? savedSplit.R : 'man' };
+  if (SPL.L === SPL.R) SPL.R = SPL.L === 'man' ? 'timer' : 'man';
+  const MQ = window.matchMedia ? matchMedia('(orientation: landscape) and (min-width: 640px)') : { matches: false };
+  const canSplit = () => MQ.matches;
+  // marcador da posição original de cada seção, para devolver ao sair da tela dividida
+  const HOLD = {};
+  Object.values(TABS).flat().forEach(id => { const el = $(id); if (!el) return; const c = document.createComment('lugar:' + id); el.parentNode.insertBefore(c, el); HOLD[id] = c; });
+  const putBack = id => { const el = $(id), c = HOLD[id]; if (el && c && c.nextSibling !== el) c.parentNode.insertBefore(el, c.nextSibling); };
+  const initTab = t => { if (t === 'solve') initSolve(); if (t === 'man') initMan(); };
+  function renderTabBar() {
+    const inn = document.querySelector('#tabs .in');
+    const b = (t, side, cur) => `<button type="button" data-t="${t}"${side ? ` data-side="${side}"` : ''} aria-current="${cur ? 'page' : 'false'}">${TABNAME[t]}</button>`;
+    if (SPL.on) {
+      inn.innerHTML = `<div class="grp" role="group" aria-label="Lado esquerdo">${Object.keys(TABS).map(t => b(t, 'L', t === SPL.L)).join('')}</div>`
+        + `<button type="button" id="splitBtn" class="splitbtn" aria-pressed="true">Tela única</button>`
+        + `<div class="grp" role="group" aria-label="Lado direito">${Object.keys(TABS).map(t => b(t, 'R', t === SPL.R)).join('')}</div>`;
+    } else {
+      inn.innerHTML = Object.keys(TABS).map(t => b(t, null, t === tab)).join('') + (canSplit() ? `<button type="button" id="splitBtn" class="splitbtn" aria-pressed="false">Dividir tela</button>` : '');
+    }
+    document.body.classList.toggle('split', SPL.on);
+  }
+  const saveSplit = () => lsSet('cronoemb-split', { want: SPL.want, L: SPL.L, R: SPL.R });
+  const setTab = t => {
+    tab = t;
+    if (SPL.on) { setSide('L', t); return; }
+    document.body.dataset.tab = t;
     for (const [k, ids] of Object.entries(TABS)) ids.forEach(id => { const el = $(id); if (el) el.hidden = k !== t; });
-    document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.t === t ? 'page' : 'false'));
-    if (t === 'solve') initSolve();
-    if (t === 'man') initMan();
+    renderTabBar(); initTab(t);
     window.scrollTo(0, 0);
     lsSet('cronoemb-tab', t);
   };
-  document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => setTab(b.dataset.t)));
+  function applySplit() {
+    const pL = $('paneL'), pR = $('paneR');
+    for (const [k, ids] of Object.entries(TABS)) ids.forEach(id => {
+      const el = $(id); if (!el) return;
+      if (k === SPL.L) { pL.appendChild(el); el.hidden = false; } else if (k === SPL.R) { pR.appendChild(el); el.hidden = false; } else { putBack(id); el.hidden = true; }
+    });
+    $('split').hidden = false;
+    // o teclado do cronômetro funciona se ele estiver num dos lados
+    document.body.dataset.tab = SPL.L === 'timer' || SPL.R === 'timer' ? 'timer' : SPL.L;
+    renderTabBar(); initTab(SPL.L); initTab(SPL.R);
+    saveSplit();
+  }
+  function setSide(side, t) {
+    const other = side === 'L' ? 'R' : 'L';
+    if (SPL[other] === t) SPL[other] = SPL[side]; // escolher a aba do outro lado troca os lados
+    SPL[side] = t; tab = SPL.L; lsSet('cronoemb-tab', SPL.L);
+    applySplit();
+  }
+  function enterSplit() {
+    if (!canSplit()) return;
+    SPL.on = true; SPL.want = true;
+    if (SPL.L !== tab && SPL.R !== tab) { SPL.L = tab; if (SPL.R === tab) SPL.R = tab === 'man' ? 'timer' : 'man'; }
+    if (SPL.L === SPL.R) SPL.R = SPL.L === 'man' ? 'timer' : 'man';
+    applySplit();
+  }
+  function exitSplit(keepWish) {
+    SPL.on = false; if (!keepWish) SPL.want = false; saveSplit();
+    Object.values(TABS).flat().forEach(putBack);
+    $('split').hidden = true;
+    setTab(SPL.L);
+  }
+  document.getElementById('tabs').addEventListener('click', e => {
+    const bt = e.target.closest('button'); if (!bt) return;
+    if (bt.id === 'splitBtn') { SPL.on ? exitSplit(false) : enterSplit(); return; }
+    if (bt.dataset.side) setSide(bt.dataset.side, bt.dataset.t); else setTab(bt.dataset.t);
+  });
+  const onOrient = () => { if (SPL.on && !canSplit()) exitSplit(true); else if (!SPL.on && SPL.want && canSplit()) enterSplit(); else renderTabBar(); };
+  if (MQ.addEventListener) MQ.addEventListener('change', onOrient); else if (MQ.addListener) MQ.addListener(onOrient);
 
   // ---------------- utilidades de cubo ----------------
   const C3 = PUZ.cube(3), C2 = PUZ.cube(2);
@@ -3216,6 +3300,7 @@ if (typeof module !== 'undefined') module.exports = MAN;
   $('svCtl').innerHTML = controlsHTML();
   // aba inicial
   const t0 = lsGet('cronoemb-tab'); setTab(TABS[t0] ? t0 : 'timer');
+  if (SPL.want && canSplit()) enterSplit();
 })();
 
 </script>
